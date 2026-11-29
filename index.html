@@ -5261,7 +5261,19 @@
           populateTableDropdowns();
         }
         if (Array.isArray(d.orders)) {
-          orders = d.orders;
+          const serverMap = new Map();
+          d.orders.forEach(o => { if (o && o.id) serverMap.set(String(o.id), o); });
+          // Preserve any very recent local orders (< 60s) not yet reflected on server
+          const nowMs = Date.now();
+          orders.forEach(o => {
+            if (o && o.id && !serverMap.has(String(o.id))) {
+              const t = new Date(o.createdAt || 0).getTime();
+              if (nowMs - t < 60000) serverMap.set(String(o.id), o);
+            }
+          });
+          orders = Array.from(serverMap.values()).sort((a, b) =>
+            String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+          );
           localStorage.setItem('wkl_orders_v1', JSON.stringify(orders));
         }
         if (Array.isArray(d.openTabs)) {

@@ -80,8 +80,34 @@ if ($action === 'save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $file = $dataDir . '/' . $key . '.json';
+    $dataToSave = $payload['data'];
+
+    // Prevent multi-device race condition from wiping recorded orders
+    if ($key === 'orders' && is_array($dataToSave) && file_exists($file)) {
+        $existingRaw = @file_get_contents($file);
+        $existingOrders = json_decode($existingRaw, true);
+        if (is_array($existingOrders)) {
+            $mergedMap = [];
+            foreach ($existingOrders as $ord) {
+                if (is_array($ord) && isset($ord['id'])) {
+                    $mergedMap[(string)$ord['id']] = $ord;
+                }
+            }
+            foreach ($dataToSave as $ord) {
+                if (is_array($ord) && isset($ord['id'])) {
+                    $oid = (string)$ord['id'];
+                    $mergedMap[$oid] = $ord;
+                }
+            }
+            $dataToSave = array_values($mergedMap);
+            usort($dataToSave, function ($a, $b) {
+                return strcmp((string)($a['createdAt'] ?? ''), (string)($b['createdAt'] ?? ''));
+            });
+        }
+    }
+
     $tmp = $file . '.tmp.' . uniqid('', true);
-    $encoded = json_encode($payload['data'], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    $encoded = json_encode($dataToSave, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     if ($encoded === false || @file_put_contents($tmp, $encoded, LOCK_EX) === false) {
         http_response_code(500);
         echo json_encode(['ok' => false, 'error' => 'Failed to write data']);
