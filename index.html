@@ -2754,6 +2754,10 @@
                 </div>
                 <div style="display:flex;flex-direction:column;gap:10px;">
                   <div>
+                    <label style="font-size:11px;font-weight:700;color:var(--ink-muted);">Tanggal Pengeluaran (bisa pilih tanggal lalu / back-date):</label>
+                    <input type="date" class="field" id="expenseDate" style="width:100%;margin-top:4px;box-sizing:border-box;" />
+                  </div>
+                  <div>
                     <label style="font-size:11px;font-weight:700;color:var(--ink-muted);">Kategori Pengeluaran:</label>
                     <select class="field" id="expenseCat" style="width:100%;margin-top:4px;">
                       <optgroup label="💼 Gaji &amp; Ketenagakerjaan (Labor Cost)">
@@ -2820,6 +2824,51 @@
                     </thead>
                     <tbody id="dailyExpensesTableBody"></tbody>
                   </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- MODAL: EDIT PENGELUARAN (KHUSUS SUPERADMIN) -->
+            <div class="modal-backdrop" id="editExpenseModal" style="z-index:1040;">
+              <div class="modal-box" style="max-width:480px;padding:22px;">
+                <div class="modal-head" style="margin-bottom:14px;">
+                  <div>
+                    <h3>✏️ Edit Catatan Pengeluaran</h3>
+                    <div style="font-size:11px;color:var(--ink-muted);margin-top:2px;">Khusus Superadmin • Ubah tanggal, kategori, keterangan, nominal, atau status</div>
+                  </div>
+                  <button class="modal-close" onclick="closeModal('editExpenseModal')">✕</button>
+                </div>
+                <input type="hidden" id="editExpId" />
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                  <div>
+                    <label style="font-size:11px;font-weight:700;color:var(--ink-muted);">Tanggal Pengeluaran:</label>
+                    <input type="date" class="field" id="editExpDate" style="width:100%;margin-top:4px;box-sizing:border-box;" />
+                  </div>
+                  <div>
+                    <label style="font-size:11px;font-weight:700;color:var(--ink-muted);">Kategori Pengeluaran:</label>
+                    <select class="field" id="editExpCat" style="width:100%;margin-top:4px;box-sizing:border-box;"></select>
+                  </div>
+                  <div>
+                    <label style="font-size:11px;font-weight:700;color:var(--ink-muted);">Keterangan Pengeluaran:</label>
+                    <input type="text" class="field" id="editExpDesc" style="width:100%;margin-top:4px;box-sizing:border-box;" />
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                    <div>
+                      <label style="font-size:11px;font-weight:700;color:var(--ink-muted);">Nominal (Rp):</label>
+                      <input type="number" class="field" id="editExpAmount" min="1" style="width:100%;margin-top:4px;box-sizing:border-box;" />
+                    </div>
+                    <div>
+                      <label style="font-size:11px;font-weight:700;color:var(--ink-muted);">Status:</label>
+                      <select class="field" id="editExpStatus" style="width:100%;margin-top:4px;box-sizing:border-box;">
+                        <option value="ACTIVE">Aktif (Tercatat)</option>
+                        <option value="CANCELLED">Dibatalkan (Cancel)</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+                  <button class="btn" onclick="closeModal('editExpenseModal')" style="background:var(--bg-oat);border:1px solid var(--border-hairline);padding:8px 14px;border-radius:8px;font-weight:700;cursor:pointer;">Batal</button>
+                  <button class="btn-dark" onclick="saveEditExpenseModal()" style="padding:8px 16px;border-radius:8px;font-weight:700;">💾 Simpan Perubahan</button>
                 </div>
               </div>
             </div>
@@ -6815,6 +6864,7 @@
       const cat = document.getElementById('expenseCat').value;
       const desc = document.getElementById('expenseDesc').value.trim();
       const amount = Number(document.getElementById('expenseAmount').value || 0);
+      const dateInput = document.getElementById('expenseDate')?.value || toLocalYmd(new Date());
 
       if (!desc || amount <= 0) {
         return showToast('Masukkan keterangan dan nominal pengeluaran yang valid.');
@@ -6835,6 +6885,7 @@
 
       dailyExpenses.unshift({
         id: 'exp-' + Date.now(),
+        date: dateInput,
         time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
         shift: currentShift,
         cashier: activeStaff.name,
@@ -6842,13 +6893,16 @@
         category: cat,
         desc: desc,
         amount: amount,
-        isMonthly: isMonthly
+        isMonthly: isMonthly,
+        status: 'ACTIVE'
       });
 
       saveExpensesState();
       document.getElementById('expenseDesc').value = '';
       document.getElementById('expenseAmount').value = '';
-      showToast(`Pengeluaran ${rp(amount)} (${desc}) berhasil dicatat!`);
+      const expDateEl = document.getElementById('expenseDate');
+      if (expDateEl) expDateEl.value = toLocalYmd(new Date());
+      showToast(`Pengeluaran ${rp(amount)} (${desc}) tgl ${dateInput} berhasil dicatat!`);
       renderOwnerHub();
     }
 
@@ -6952,10 +7006,92 @@
       showToast('Catatan pengeluaran dihapus.');
     }
 
+    function isSuperadminUser() {
+      return !!(currentUser && typeof hasAnyRole === 'function' && hasAnyRole(currentUser, ['SUPERADMIN']));
+    }
+
+    function openEditExpenseModal(expId) {
+      if (!isSuperadminUser()) return showToast('⛔ Hanya Superadmin yang dapat mengedit pengeluaran!');
+      const exp = dailyExpenses.find(e => e.id === expId);
+      if (!exp) return showToast('⚠️ Data pengeluaran tidak ditemukan.');
+      const srcCat = document.getElementById('expenseCat');
+      const dstCat = document.getElementById('editExpCat');
+      if (srcCat && dstCat) {
+        dstCat.innerHTML = srcCat.innerHTML;
+        const hasCat = Array.from(dstCat.options).some(o => o.value === exp.category);
+        if (!hasCat && exp.category) {
+          const opt = document.createElement('option');
+          opt.value = exp.category;
+          opt.textContent = exp.category;
+          dstCat.appendChild(opt);
+        }
+        dstCat.value = exp.category || 'Lain-lain';
+      }
+      document.getElementById('editExpId').value = exp.id;
+      document.getElementById('editExpDate').value = getExpenseYmd(exp) || toLocalYmd(new Date());
+      document.getElementById('editExpDesc').value = exp.desc || '';
+      document.getElementById('editExpAmount').value = exp.amount || 0;
+      document.getElementById('editExpStatus').value = exp.status === 'CANCELLED' ? 'CANCELLED' : 'ACTIVE';
+      openModal('editExpenseModal');
+    }
+
+    function saveEditExpenseModal() {
+      if (!isSuperadminUser()) return showToast('⛔ Hanya Superadmin yang dapat menyimpan perubahan!');
+      const id = document.getElementById('editExpId').value;
+      const idx = dailyExpenses.findIndex(e => e.id === id);
+      if (idx === -1) return showToast('⚠️ Data pengeluaran tidak ditemukan.');
+      const date = document.getElementById('editExpDate').value || toLocalYmd(new Date());
+      const cat = document.getElementById('editExpCat').value;
+      const desc = document.getElementById('editExpDesc').value.trim();
+      const amount = Number(document.getElementById('editExpAmount').value || 0);
+      const status = document.getElementById('editExpStatus').value === 'CANCELLED' ? 'CANCELLED' : 'ACTIVE';
+      if (!desc || amount <= 0) return showToast('⚠️ Keterangan dan nominal (>0) harus valid!');
+
+      let expType = 'DAILY';
+      let isMonthly = false;
+      if (cat.includes('Gaji')) {
+        expType = 'SALARY';
+        isMonthly = true;
+      } else if (cat.includes('Sewa') || cat.includes('Listrik') || cat.includes('Internet') || cat.includes('Servis')) {
+        expType = 'FACILITY';
+        isMonthly = true;
+      } else if (cat.includes('Uang Makan')) {
+        expType = 'SALARY';
+        isMonthly = false;
+      }
+
+      dailyExpenses[idx] = {
+        ...dailyExpenses[idx],
+        date,
+        category: cat,
+        type: expType,
+        isMonthly,
+        desc,
+        amount,
+        status
+      };
+      saveExpensesState();
+      closeModal('editExpenseModal');
+      renderOwnerHub();
+      showToast(`✅ Pengeluaran "${desc}" berhasil diperbarui.`);
+    }
+
+    function toggleCancelExpense(expId) {
+      if (!isSuperadminUser()) return showToast('⛔ Hanya Superadmin yang dapat membatalkan pengeluaran!');
+      const idx = dailyExpenses.findIndex(e => e.id === expId);
+      if (idx === -1) return;
+      const nextStatus = dailyExpenses[idx].status === 'CANCELLED' ? 'ACTIVE' : 'CANCELLED';
+      dailyExpenses[idx].status = nextStatus;
+      saveExpensesState();
+      renderOwnerHub();
+      showToast(nextStatus === 'CANCELLED' ? '🚫 Pengeluaran dibatalkan (tidak dihitung di Laba Rugi).' : '↩️ Pengeluaran diaktifkan kembali.');
+    }
+
     function deleteExpense(expId) {
+      if (!isSuperadminUser()) return showToast('⛔ Hanya Superadmin yang dapat menghapus pengeluaran!');
       dailyExpenses = dailyExpenses.filter(e => e.id !== expId);
       saveExpensesState();
-      showToast('Catatan pengeluaran dihapus.');
+      showToast('🗑️ Catatan pengeluaran dihapus permanen.');
       renderOwnerHub();
     }
 
@@ -8878,7 +9014,7 @@
           const d = new Date(endRef.getFullYear(), endRef.getMonth(), endRef.getDate() - i);
           const ymd = toLocalYmd(d);
           const dayOrders = orders.filter(o => toLocalYmd(o.createdAt || Date.now()) === ymd);
-          const dayExps = dailyExpenses.filter(e => !e.isMonthly && getExpenseYmd(e) === ymd);
+          const dayExps = dailyExpenses.filter(e => e.status !== 'CANCELLED' && !e.isMonthly && getExpenseYmd(e) === ymd);
           const dRev = dayOrders.reduce((s, o) => s + (o.total || 0), 0);
           const dCogs = dayOrders.reduce((s, o) => s + (o.cogs || 0), 0);
           const dExp = dayExps.reduce((s, e) => s + (e.amount || 0), 0);
@@ -8998,27 +9134,42 @@
       if (list.length === 0) {
         expTbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--ink-muted);padding:18px;font-size:11.5px;">Belum ada catatan pengeluaran pada rentang tanggal ini.</td></tr>`;
       } else {
+        const canManageExp = isSuperadminUser();
         expTbody.innerHTML = list.map(e => {
           const ymd = getExpenseYmd(e);
           const dateShort = ymd ? ymd.slice(5).split('-').reverse().join('/') : '';
+          const isCancelled = e.status === 'CANCELLED';
+          const rowStyle = isCancelled ? 'opacity:0.55;background:#FEF2F2;' : '';
+          const textDecor = isCancelled ? 'text-decoration:line-through;' : '';
+          const actionsHtml = canManageExp
+            ? `<div style="display:inline-flex;gap:4px;flex-wrap:nowrap;">
+                <button onclick="openEditExpenseModal('${e.id}')" style="background:#EFF6FF;border:1px solid #BFDBFE;color:#1D4ED8;padding:3px 6px;border-radius:4px;cursor:pointer;font-size:10px;font-weight:700;" title="Edit">✏️ Edit</button>
+                <button onclick="toggleCancelExpense('${e.id}')" style="background:${isCancelled ? '#DCFCE7' : '#FFF7ED'};border:1px solid ${isCancelled ? '#86EFAC' : '#FED7AA'};color:${isCancelled ? '#15803D' : '#C2410C'};padding:3px 6px;border-radius:4px;cursor:pointer;font-size:10px;font-weight:700;" title="${isCancelled ? 'Aktifkan Kembali' : 'Batalkan'}">${isCancelled ? '↩️ Aktif' : '🚫 Cancel'}</button>
+                <button onclick="deleteExpense('${e.id}')" style="background:#FEE2E2;border:1px solid #FECACA;color:#991B1B;padding:3px 6px;border-radius:4px;cursor:pointer;font-size:10px;font-weight:700;" title="Hapus Permanen">✕ Hapus</button>
+              </div>`
+            : `<span style="font-size:10px;color:var(--ink-muted);">${isCancelled ? 'Dibatalkan' : 'Tercatat'}</span>`;
           return `
-            <tr>
+            <tr style="${rowStyle}">
               <td style="white-space:nowrap;">${dateShort ? `<span style="font-size:10px;color:var(--ink-muted);">${dateShort}</span> ` : ''}${e.time || ''}</td>
               <td><span class="badge-sky">${e.category}</span></td>
-              <td>${e.desc}</td>
-              <td style="text-align:right;font-weight:700;color:#C2410C;">${rp(e.amount)}</td>
-              <td><button onclick="deleteExpense('${e.id}')" style="background:#FEE2E2;border:none;color:#991B1B;padding:3px 6px;border-radius:4px;cursor:pointer;font-size:10px;">✕ Hapus</button></td>
+              <td style="${textDecor}">${e.desc} ${isCancelled ? '<span style="background:#FEE2E2;color:#991B1B;font-size:9px;font-weight:800;padding:1px 5px;border-radius:4px;margin-left:4px;text-decoration:none;display:inline-block;">DIBATALKAN</span>' : ''}</td>
+              <td style="text-align:right;font-weight:700;color:${isCancelled ? '#9CA3AF' : '#C2410C'};${textDecor}">${rp(e.amount)}</td>
+              <td>${actionsHtml}</td>
             </tr>
           `;
         }).join('');
       }
 
-      const listTotal = list.reduce((s, e) => s + (e.amount || 0), 0);
+      const listTotal = list.filter(e => e.status !== 'CANCELLED').reduce((s, e) => s + (e.amount || 0), 0);
       const expTotalPill = document.getElementById('expenseTotalPill');
       if (expTotalPill) expTotalPill.textContent = `Total: ${rp(listTotal)}`;
     }
 
     function renderOwnerHub() {
+      const expDateInputEl = document.getElementById('expenseDate');
+      if (expDateInputEl && !expDateInputEl.value) {
+        expDateInputEl.value = toLocalYmd(new Date());
+      }
       const pnlStartEl = document.getElementById('pnlStartDate');
       const pnlEndEl = document.getElementById('pnlEndDate');
       if (pnlStartEl && !pnlStartEl.dataset.initialized) {
@@ -9050,6 +9201,7 @@
       // Filter daily expenses by period & date range
       const includeMonthlyExp = pnlPeriod === 'MONTHLY' || (pnlPeriod === 'CUSTOM' && pnlStartYmd && pnlEndYmd && pnlStartYmd !== pnlEndYmd);
       const filteredExp = dailyExpenses.filter(e => {
+        if (e.status === 'CANCELLED') return false;
         if (e.isMonthly) return includeMonthlyExp;
         if (!pnlStartYmd && !pnlEndYmd) return true;
         const dStr = getExpenseYmd(e);
@@ -9214,7 +9366,7 @@
 
       // Cash Recon
       const cashSales = allOrders.filter(o => o.method === 'CASH').reduce((s, o) => s + o.total, 0);
-      const cashExps = dailyExpenses.filter(e => !e.isMonthly).reduce((s, e) => s + e.amount, 0);
+      const cashExps = dailyExpenses.filter(e => e.status !== 'CANCELLED' && !e.isMonthly).reduce((s, e) => s + e.amount, 0);
       const expectedCash = shiftOpeningFloat + cashSales - cashExps;
 
       const reconCashSalesEl = document.getElementById('reconCashSales');
