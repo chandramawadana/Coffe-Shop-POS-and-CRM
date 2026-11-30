@@ -1397,8 +1397,9 @@
     }
     .owner-bar-stage {
       display: flex;
+      align-items: stretch;
       gap: 8px;
-      height: 185px;
+      height: 190px;
     }
     .owner-bar-yaxis {
       display: flex;
@@ -1407,19 +1408,29 @@
       font-size: 9.5px;
       color: var(--ink-muted);
       text-align: right;
+      padding-top: 14px;
       padding-bottom: 32px;
       min-width: 58px;
       flex-shrink: 0;
     }
-    .owner-bar-cols {
+    .owner-bar-plot {
       position: relative;
       flex: 1;
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      padding: 14px 6px 0;
+    }
+    .owner-bar-labels {
+      height: 32px;
+      flex-shrink: 0;
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
-      align-items: end;
-      padding: 0 4px;
-      min-width: 0;
+      gap: 10px;
+      padding: 5px 6px 0;
+      text-align: center;
     }
     .owner-bar-fill {
       width: 100%;
@@ -1465,17 +1476,23 @@
         padding: 10px 8px 8px;
       }
       .owner-bar-stage {
-        height: 142px;
+        height: 150px;
         gap: 4px;
       }
       .owner-bar-yaxis {
         min-width: 44px;
         font-size: 8.5px;
-        padding-bottom: 26px;
+        padding-top: 12px;
+        padding-bottom: 28px;
       }
-      .owner-bar-cols {
+      .owner-bar-plot {
         gap: 4px;
-        padding: 0 2px;
+        padding: 12px 2px 0;
+      }
+      .owner-bar-labels {
+        height: 28px;
+        gap: 4px;
+        padding: 4px 2px 0;
       }
       .owner-bar-fill {
         max-width: 28px;
@@ -1586,17 +1603,23 @@
         padding: 10px 8px 8px;
       }
       .owner-bar-stage {
-        height: 142px;
+        height: 150px;
         gap: 4px;
       }
       .owner-bar-yaxis {
         min-width: 44px;
         font-size: 8.5px;
-        padding-bottom: 26px;
+        padding-top: 12px;
+        padding-bottom: 28px;
       }
-      .owner-bar-cols {
+      .owner-bar-plot {
         gap: 4px;
-        padding: 0 2px;
+        padding: 12px 2px 0;
+      }
+      .owner-bar-labels {
+        height: 28px;
+        gap: 4px;
+        padding: 4px 2px 0;
       }
       .owner-bar-fill {
         max-width: 28px;
@@ -8897,21 +8920,21 @@
                 <div class="owner-bar-yaxis">
                   ${yTicks.map(v => `<span>${rp(v)}</span>`).join('')}
                 </div>
-                <div style="position:relative;flex:1;min-width:0;display:flex;flex-direction:column;">
-                  <div class="owner-bar-cols" style="flex:1;">
-                    <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;">
+                <div style="position:relative;flex:1;min-width:0;height:100%;display:flex;flex-direction:column;">
+                  <div class="owner-bar-plot">
+                    <div style="position:absolute;left:0;right:0;top:14px;bottom:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;">
                       ${yTicks.map(() => `<div style="border-top:1px dashed #E2E8F0;width:100%;"></div>`).join('')}
                     </div>
                     ${metrics.map(m => {
-                      const barPct = Math.max(4, Math.min(82, Math.round((Math.abs(m.val) / maxVal) * 82)));
+                      const barPct = m.val > 0 ? Math.max(4, Math.min(86, Math.round((Math.abs(m.val) / maxVal) * 86))) : 2;
                       return `
-                        <div style="position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px;min-width:0;">
+                        <div style="position:relative;z-index:1;flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;">
                           <div class="owner-bar-val">${rp(m.val)}</div>
                           <div class="owner-bar-fill" style="height:${barPct}%;background:${m.color};"></div>
                         </div>`;
                     }).join('')}
                   </div>
-                  <div class="owner-bar-cols" style="padding-top:5px;text-align:center;">
+                  <div class="owner-bar-labels">
                     ${metrics.map(m => `
                       <div style="min-width:0;">
                         <div class="owner-bar-lbl">${m.label}</div>
