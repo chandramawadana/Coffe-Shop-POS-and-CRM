@@ -6888,7 +6888,7 @@
         date: dateInput,
         time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
         shift: currentShift,
-        cashier: activeStaff.name,
+        cashier: (typeof activeStaff !== 'undefined' && activeStaff?.name) || (typeof currentUser !== 'undefined' && currentUser?.name) || 'Admin',
         type: expType,
         category: cat,
         desc: desc,
@@ -6902,6 +6902,27 @@
       document.getElementById('expenseAmount').value = '';
       const expDateEl = document.getElementById('expenseDate');
       if (expDateEl) expDateEl.value = toLocalYmd(new Date());
+
+      // Auto-expand Daftar Pengeluaran filter if back-date / future date falls outside current range
+      const fStart = document.getElementById('expFilterStart');
+      const fEnd = document.getElementById('expFilterEnd');
+      if (fStart && fEnd) {
+        if (!fStart.dataset.initialized) {
+          const todayYmd = toLocalYmd(new Date());
+          fStart.value = todayYmd;
+          fEnd.value = todayYmd;
+          fStart.dataset.initialized = '1';
+        }
+        let expanded = false;
+        if (fStart.value && dateInput < fStart.value) { fStart.value = dateInput; expanded = true; }
+        if (fEnd.value && dateInput > fEnd.value) { fEnd.value = dateInput; expanded = true; }
+        if (expanded) {
+          document.getElementById('expFilterTodayBtn')?.classList.remove('active');
+          document.getElementById('expFilter7DBtn')?.classList.remove('active');
+          document.getElementById('expFilterAllBtn')?.classList.remove('active');
+        }
+      }
+
       showToast(`Pengeluaran ${rp(amount)} (${desc}) tgl ${dateInput} berhasil dicatat!`);
       renderOwnerHub();
     }
