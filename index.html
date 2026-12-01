@@ -4417,7 +4417,7 @@
   </div>
 
   <!-- MODAL: EDIT MENU & SKEMA HPP FORMULA RESMI (ADMIN / SUPERVISOR) -->
-  <div class="modal-backdrop" id="editMenuModal">
+  <div class="modal-backdrop" id="editMenuModal" style="z-index:1010;">
     <div class="modal-box" style="max-width:920px;width:95vw;max-height:92vh;padding:22px 24px;display:flex;flex-direction:column;box-shadow:0 25px 60px rgba(36,28,22,0.35);">
       <!-- Header -->
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid var(--border-hairline);padding-bottom:10px;flex-shrink:0;">
@@ -4601,7 +4601,7 @@
   </div>
 
   <!-- MODAL: DETAIL BREAKDOWN RESEP & SKEMA HPP RESMI (PREVIEW BUKU RESEP) -->
-  <div class="modal-backdrop" id="recipeDetailModal">
+  <div class="modal-backdrop" id="recipeDetailModal" style="z-index:1010;">
     <div class="modal-box" style="max-width:760px;width:95vw;max-height:90vh;padding:22px 24px;display:flex;flex-direction:column;box-shadow:0 25px 60px rgba(36,28,22,0.35);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid var(--border-hairline);padding-bottom:10px;flex-shrink:0;">
         <div>
@@ -7466,10 +7466,10 @@
             </td>
             <td style="text-align:center;padding:12px 8px;">
               <div style="display:flex;gap:4px;justify-content:center;">
-                <button onclick="openRecipeDetailModal('${p.id}')" style="background:#FEF3C7;border:1px solid #FDE68A;color:#B45309;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:3px;" title="Lihat Formula &amp; Skema HPP Excel">
+                <button type="button" onclick="openRecipeDetailModal('${String(p.id).replace(/'/g, "\\'")}')" style="background:#FEF3C7;border:1px solid #FDE68A;color:#B45309;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:3px;touch-action:manipulation;" title="Lihat Formula &amp; Skema HPP Excel">
                   📋 Resep
                 </button>
-                <button onclick="openEditMenuModal('${p.id}')" style="background:#E0F2FE;border:1px solid #BAE6FD;color:#0284C7;padding:4px 9px;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:3px;" title="Edit HPP dan Harga Jual">
+                <button type="button" onclick="openEditMenuModal('${String(p.id).replace(/'/g, "\\'")}')" style="background:#E0F2FE;border:1px solid #BAE6FD;color:#0284C7;padding:4px 9px;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:3px;touch-action:manipulation;" title="Edit HPP dan Harga Jual">
                   ✏️ Edit
                 </button>
                 ${p.isCustom ? `
@@ -8275,25 +8275,25 @@
     }
 
     function openEditMenuModal(productId) {
-      if (!currentUser || !hasAnyRole(currentUser, ['SUPERADMIN', 'MANAGER'])) {
-        showToast('⛔ Hanya Supervisor atau Superadmin yang berhak mengubah HPP dan Harga!');
+      if (!currentUser || !hasAnyRole(currentUser, ['SUPERADMIN', 'MANAGER', 'OWNER'])) {
+        showToast('⛔ Hanya Supervisor, Owner, atau Superadmin yang berhak mengubah HPP dan Harga!');
         return;
       }
-      const p = PRODUCTS.find(x => x.id === productId);
-      if (!p) return;
+      const p = PRODUCTS.find(x => String(x.id) === String(productId));
+      if (!p) return showToast('⚠️ Data menu tidak ditemukan.');
 
       document.getElementById('editMenuId').value = p.id;
-      document.getElementById('editMenuName').value = p.name;
+      document.getElementById('editMenuName').value = p.name || '';
       syncCategoryDropdowns();
-      document.getElementById('editMenuCat').value = p.cat;
+      document.getElementById('editMenuCat').value = p.cat || 'racikan_master';
       const editCustomBox = document.getElementById('editMenuCustomCatBox');
       const editCustomInp = document.getElementById('editMenuCustomCatInput');
       if (editCustomBox) editCustomBox.style.display = 'none';
       if (editCustomInp) editCustomInp.value = '';
-      document.getElementById('editMenuStation').value = p.station;
-      document.getElementById('editMenuPrice').value = p.price;
-      document.getElementById('editMenuCogs').value = p.cogs;
-      document.getElementById('editMenuDesc').value = p.desc;
+      document.getElementById('editMenuStation').value = p.station || 'BARISTA';
+      document.getElementById('editMenuPrice').value = p.price || 0;
+      document.getElementById('editMenuCogs').value = p.cogs || 0;
+      document.getElementById('editMenuDesc').value = p.desc || '';
       if (document.getElementById('editMenuVariants')) document.getElementById('editMenuVariants').value = formatVariantsInput(p.variants);
       if (document.getElementById('editMenuInStock')) document.getElementById('editMenuInStock').checked = p.inStock !== false;
       renderHppTemplateButtons();
@@ -8394,11 +8394,11 @@
 
     // Modal Trigger: View Recipe Detail Modal
     function openRecipeDetailModal(productId) {
-      const p = PRODUCTS.find(x => x.id === productId);
-      if (!p) return;
+      const p = PRODUCTS.find(x => String(x.id) === String(productId));
+      if (!p) return showToast('⚠️ Data resep menu tidak ditemukan.');
 
-      document.getElementById('viewRecipeTitle').textContent = `📋 Skema Resep: ${p.name}`;
-      document.getElementById('viewRecipeSub').textContent = `Kategori: ${p.cat.toUpperCase()} • Stasiun: ${p.station} • Harga Jual: ${rp(p.price)}`;
+      document.getElementById('viewRecipeTitle').textContent = `📋 Skema Resep: ${p.name || 'Menu'}`;
+      document.getElementById('viewRecipeSub').textContent = `Kategori: ${String(p.cat || 'umum').toUpperCase()} • Stasiun: ${p.station || 'BARISTA'} • Harga Jual: ${rp(p.price || 0)}`;
 
       // Resolve ingredients
       let ingList = p.recipe && p.recipe.length > 0 ? p.recipe : null;
