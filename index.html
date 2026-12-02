@@ -527,6 +527,7 @@
 
     .catalog-pane {
       flex: 1;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -8339,7 +8340,7 @@
 
     function saveEditedMenu() {
       const id = document.getElementById('editMenuId').value;
-      const p = PRODUCTS.find(x => x.id === id);
+      const p = PRODUCTS.find(x => String(x.id) === String(id));
       if (!p) return;
 
       const name = document.getElementById('editMenuName').value.trim();
@@ -9874,7 +9875,7 @@
       tbody.innerHTML = users.map((u, idx) => {
         const roleCfg = getMergedRoleConfig(u);
         const userRoles = roleCfg.roles;
-        const isCurrent = currentUser && currentUser.email.toLowerCase() === u.email.toLowerCase();
+        const isCurrent = !!(currentUser && currentUser.email && u.email && currentUser.email.toLowerCase() === u.email.toLowerCase());
         const roleBadgesHtml = userRoles.map(r => {
           const cfg = ROLE_PERMISSIONS[r] || ROLE_PERMISSIONS.CASHIER;
           return `<span class="role-tag" style="${cfg.badgeStyle}display:inline-block;margin:1px 2px;">${cfg.badge}</span>`;
