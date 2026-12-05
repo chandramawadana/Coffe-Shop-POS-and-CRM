@@ -2408,9 +2408,9 @@
                 <div style="font-size:11px;font-weight:700;" id="ownerMarginPct">Gross Margin: 64%</div>
               </div>
               <div class="panel-card">
-                <div style="font-size:11px;font-weight:700;color:var(--ink-muted);">PENGELUARAN HARIAN (OPEX)</div>
+                <div style="font-size:11px;font-weight:700;color:var(--ink-muted);">PENGELUARAN OPERASIONAL</div>
                 <div style="font-size:23px;font-weight:800;margin:6px 0;color:#C2410C;" id="ownerTotalExpense">Rp 55.000</div>
-                <div style="font-size:11px;color:var(--ink-muted);" id="ownerExpenseCount">2 Catatan Petty Cash</div>
+                <div style="font-size:11px;color:var(--ink-muted);" id="ownerExpenseCount">2 Catatan Operasional</div>
               </div>
               <div class="panel-card" style="background:#EFF6FF;border:1px solid #BFDBFE;">
                 <div style="font-size:11px;font-weight:800;color:#1E40AF;">BIAYA LAYANAN (RP 1.000/TRX)</div>
@@ -2426,6 +2426,16 @@
                 <div style="font-size:11px;font-weight:800;color:var(--ink-espresso);">LABA BERSIH (NET PROFIT)</div>
                 <div style="font-size:23px;font-weight:800;margin:6px 0;color:var(--ink-espresso);" id="ownerNetProfit">Rp 4.200</div>
                 <div style="font-size:11px;font-weight:800;color:var(--accent-green);" id="ownerNetMarginPct">Net Margin: 5%</div>
+              </div>
+              <div class="panel-card" style="background:#EEF2FF;border:1px solid #C7D2FE;">
+                <div style="font-size:11px;font-weight:800;color:#3730A3;">PENGELUARAN INVESTASI/ASSET</div>
+                <div style="font-size:23px;font-weight:800;margin:6px 0;color:#4338CA;" id="ownerTotalInvestment">Rp 0</div>
+                <div style="font-size:11px;font-weight:700;color:#3730A3;" id="ownerInvestmentCount">0 Catatan Asset Aktif</div>
+              </div>
+              <div class="panel-card" style="background:#ECFDF5;border:1px solid #A7F3D0;">
+                <div style="font-size:11px;font-weight:800;color:#065F46;">PROGRES BALIK MODAL</div>
+                <div style="font-size:23px;font-weight:800;margin:6px 0;color:#059669;" id="ownerRoiProgress">0%</div>
+                <div style="font-size:11px;font-weight:700;color:#065F46;" id="ownerRoiDetail">Akumulasi Laba vs Asset</div>
               </div>
             </div>
 
@@ -2674,9 +2684,9 @@
                     <td style="text-align:right;color:var(--accent-green);"><strong id="pnlGrossProfitPct">64.3%</strong></td>
                   </tr>
 
-                  <!-- IV. Beban Operasional Lengkap (Termasuk Gaji, Sewa & Utilitas) -->
+                  <!-- IV. Pengeluaran Operasional Lengkap (Termasuk Gaji, Sewa & Utilitas) -->
                   <tr class="pnl-header-row">
-                    <td colspan="4">IV. BEBAN OPERASIONAL &amp; OVERHEAD TOKO (OPEX)</td>
+                    <td colspan="4">IV. PENGELUARAN OPERASIONAL &amp; OVERHEAD TOKO</td>
                   </tr>
                   
                   <!-- A. Beban Gaji & SDM -->
@@ -2715,9 +2725,9 @@
                     <td style="text-align:right;" id="pnlPctDaily">59.8%</td>
                   </tr>
 
-                  <!-- Total Beban Operasional -->
+                  <!-- Total Pengeluaran Operasional -->
                   <tr class="pnl-total-row">
-                    <td><strong>TOTAL BEBAN OPERASIONAL (TOTAL OPEX)</strong></td>
+                    <td><strong>TOTAL PENGELUARAN OPERASIONAL</strong></td>
                     <td></td>
                     <td style="text-align:right;color:#C2410C;" id="pnlTotalExpenses"><strong>Rp 55.000</strong></td>
                     <td style="text-align:right;"><strong id="pnlTotalExpensesPct">59.8%</strong></td>
@@ -2769,12 +2779,12 @@
               <div id="txHistoryAccordion" style="display:flex;flex-direction:column;gap:10px;"></div>
             </div>
 
-            <!-- SECTION PENGELUARAN HARIAN (PETTY CASH) -->
+            <!-- SECTION PENGELUARAN OPERASIONAL & INVESTASI/ASSET -->
             <div class="grid-cards">
               <div class="panel-card">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-                  <h3 style="font-size:15.5px;font-weight:800;color:var(--ink-espresso);margin:0;">Catat Pengeluaran Kas Harian (Petty Cash)</h3>
-                  <span class="badge-sky">Kas Keluar Laci</span>
+                  <h3 style="font-size:15.5px;font-weight:800;color:var(--ink-espresso);margin:0;">Catat Pengeluaran</h3>
+                  <span class="badge-sky">Operasional / Asset</span>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:10px;">
                   <div>
@@ -2782,26 +2792,47 @@
                     <input type="date" class="field" id="expenseDate" style="width:100%;margin-top:4px;box-sizing:border-box;" />
                   </div>
                   <div>
+                    <label style="font-size:11px;font-weight:700;color:var(--ink-muted);">Jenis Pengeluaran:</label>
+                    <select class="field" id="expenseType" onchange="onExpenseTypeChange()" style="width:100%;margin-top:4px;">
+                      <option value="OPERATIONAL">Pengeluaran Operasional</option>
+                      <option value="INVESTMENT">Pengeluaran Investasi/Asset</option>
+                    </select>
+                  </div>
+                  <div id="expensePettyCashWrap" style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:7px 10px;">
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:11.5px;font-weight:700;color:#92400E;">
+                      <input type="checkbox" id="expenseIsPettyCash" style="width:15px;height:15px;cursor:pointer;" />
+                      <span>Termasuk Petty Cash (Kas Kecil dari Laci Kasir)</span>
+                    </label>
+                  </div>
+                  <div>
                     <label style="font-size:11px;font-weight:700;color:var(--ink-muted);">Kategori Pengeluaran:</label>
                     <select class="field" id="expenseCat" style="width:100%;margin-top:4px;">
-                      <optgroup label="💼 Gaji &amp; Ketenagakerjaan (Labor Cost)">
+                      <optgroup label="💼 Gaji &amp; Ketenagakerjaan (Operasional)" data-exp-group="OPERATIONAL">
                         <option value="Gaji Karyawan (Barista)">Gaji Karyawan: Barista Utama</option>
                         <option value="Gaji Karyawan (Kasir &amp; Kitchen)">Gaji Karyawan: Kasir &amp; Kitchen</option>
                         <option value="Uang Makan &amp; Transport Shift">Uang Makan &amp; Transport Shift</option>
                         <option value="Bonus / Insentif Omzet">Bonus / Insentif Penjualan Shift</option>
                       </optgroup>
-                      <optgroup label="🏢 Sewa, Utilitas &amp; Pemeliharaan">
+                      <optgroup label="🏢 Sewa, Utilitas &amp; Pemeliharaan (Operasional)" data-exp-group="OPERATIONAL">
                         <option value="Sewa Tempat / Outlet Kedai">Sewa Tempat / Outlet Kedai</option>
                         <option value="Listrik PLN &amp; Air Bersih">Listrik PLN &amp; Air Bersih</option>
                         <option value="Internet Wi-Fi Kafe">Internet Wi-Fi Kafe</option>
                         <option value="Servis &amp; Perawatan Mesin Kopi">Servis &amp; Perawatan Mesin Espresso</option>
                       </optgroup>
-                      <optgroup label="☕ Operasional Harian (Petty Cash)">
+                      <optgroup label="☕ Operasional Harian &amp; Petty Cash" data-exp-group="OPERATIONAL">
                         <option value="Bahan Baku Darurat (Es Batu/Susu)">Bahan Baku Darurat (Es Batu / Susu Warung)</option>
                         <option value="Gas LPG &amp; Dapur Snack">Gas LPG 3kg Dapur Snack</option>
                         <option value="Kebersihan &amp; Perlengkapan Toko">Kebersihan, Sabun &amp; Tissue Meja</option>
                         <option value="Packaging &amp; Kantong Takeaway">Packaging &amp; Kantong Takeaway Tambahan</option>
                         <option value="Lain-lain">Operasional Lain-lain</option>
+                      </optgroup>
+                      <optgroup label="🛠️ Pembelian Peralatan &amp; Investasi/Asset" data-exp-group="INVESTMENT">
+                        <option value="Mesin Kopi &amp; Grinder">Mesin Kopi &amp; Grinder</option>
+                        <option value="Kulkas, Chiller &amp; Freezer">Kulkas, Chiller &amp; Freezer</option>
+                        <option value="Meja, Kursi &amp; Furnitur">Meja, Kursi &amp; Furnitur</option>
+                        <option value="Renovasi &amp; Interior Kedai">Renovasi &amp; Interior Kedai</option>
+                        <option value="Peralatan Dapur &amp; Bar">Peralatan Dapur &amp; Bar</option>
+                        <option value="Investasi/Asset Lainnya">Investasi/Asset Lainnya</option>
                       </optgroup>
                     </select>
                   </div>
@@ -2813,15 +2844,21 @@
                     <label style="font-size:11px;font-weight:700;color:var(--ink-muted);">Nominal (Rp):</label>
                     <input type="number" class="field" id="expenseAmount" placeholder="30000" style="width:100%;margin-top:4px;" />
                   </div>
-                  <button class="btn-dark" style="margin-top:4px;padding:10px;" onclick="addDailyExpense()">💸 Simpan Pengeluaran Kas</button>
+                  <button class="btn-dark" style="margin-top:4px;padding:10px;" onclick="addDailyExpense()">💸 Simpan Pengeluaran</button>
                 </div>
               </div>
 
-              <!-- DAFTAR PENGELUARAN HARIAN -->
+              <!-- DAFTAR PENGELUARAN -->
               <div class="panel-card" style="display:flex;flex-direction:column;">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
                   <h3 style="font-size:15.5px;font-weight:800;color:var(--ink-espresso);margin:0;">Daftar Pengeluaran</h3>
                   <strong style="color:#C2410C;font-size:13px;" id="expenseTotalPill">Total: Rp 0</strong>
+                </div>
+                <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">
+                  <button type="button" class="cat-pill active" id="expClassAllBtn" onclick="setExpenseClassFilter('ALL')" style="padding:4px 10px;font-size:11px;">Semua</button>
+                  <button type="button" class="cat-pill" id="expClassOpBtn" onclick="setExpenseClassFilter('OPERATIONAL')" style="padding:4px 10px;font-size:11px;">Operasional</button>
+                  <button type="button" class="cat-pill" id="expClassPettyBtn" onclick="setExpenseClassFilter('PETTY_CASH')" style="padding:4px 10px;font-size:11px;">Petty Cash</button>
+                  <button type="button" class="cat-pill" id="expClassInvBtn" onclick="setExpenseClassFilter('INVESTMENT')" style="padding:4px 10px;font-size:11px;">Investasi/Asset</button>
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:10px;padding:8px 10px;background:var(--bg-oat);border:1px solid var(--border-hairline);border-radius:10px;">
                   <div style="display:flex;gap:4px;flex-wrap:wrap;">
@@ -2867,6 +2904,19 @@
                   <div>
                     <label style="font-size:11px;font-weight:700;color:var(--ink-muted);">Tanggal Pengeluaran:</label>
                     <input type="date" class="field" id="editExpDate" style="width:100%;margin-top:4px;box-sizing:border-box;" />
+                  </div>
+                  <div>
+                    <label style="font-size:11px;font-weight:700;color:var(--ink-muted);">Jenis Pengeluaran:</label>
+                    <select class="field" id="editExpType" onchange="onEditExpenseTypeChange()" style="width:100%;margin-top:4px;box-sizing:border-box;">
+                      <option value="OPERATIONAL">Pengeluaran Operasional</option>
+                      <option value="INVESTMENT">Pengeluaran Investasi/Asset</option>
+                    </select>
+                  </div>
+                  <div id="editExpPettyCashWrap" style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:7px 10px;">
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:11.5px;font-weight:700;color:#92400E;">
+                      <input type="checkbox" id="editExpIsPettyCash" style="width:15px;height:15px;cursor:pointer;" />
+                      <span>Termasuk Petty Cash (Kas Kecil)</span>
+                    </label>
                   </div>
                   <div>
                     <label style="font-size:11px;font-weight:700;color:var(--ink-muted);">Kategori Pengeluaran:</label>
@@ -6886,9 +6936,62 @@
     }
 
     // ==========================================
-    // 5. PENGELUARAN HARIAN (PETTY CASH OPEX)
+    // 5. PENGELUARAN OPERASIONAL, PETTY CASH & INVESTASI/ASSET
+    let expClassFilter = 'ALL';
+
+    function inferExpensePnlGroup(cat) {
+      const c = String(cat || '');
+      if (c.includes('Uang Makan')) return 'SALARY';
+      if (c.includes('Gaji') || c.includes('Bonus')) return 'SALARY';
+      if (c.includes('Sewa') || c.includes('Listrik') || c.includes('Internet') || c.includes('Servis')) return 'FACILITY';
+      return 'DAILY';
+    }
+
+    function isInvestmentExpense(e) {
+      return !!(e && e.type === 'INVESTMENT');
+    }
+
+    function isPettyCashExpense(e) {
+      if (!e || isInvestmentExpense(e)) return false;
+      return e.isPettyCash === true || e.subType === 'PETTY_CASH' || e.category === 'Pengeluaran Kasir';
+    }
+
+    function getExpensePnlGroup(e) {
+      if (!e || isInvestmentExpense(e)) return 'INVESTMENT';
+      if (e.pnlGroup === 'SALARY' || e.pnlGroup === 'FACILITY' || e.pnlGroup === 'DAILY') return e.pnlGroup;
+      if (e.type === 'SALARY' || e.type === 'FACILITY' || e.type === 'DAILY') return e.type;
+      return inferExpensePnlGroup(e.category);
+    }
+
+    function onExpenseTypeChange() {
+      const expTypeVal = document.getElementById('expenseType')?.value || 'OPERATIONAL';
+      const wrap = document.getElementById('expensePettyCashWrap');
+      const chk = document.getElementById('expenseIsPettyCash');
+      const catSel = document.getElementById('expenseCat');
+      if (wrap) wrap.style.display = expTypeVal === 'OPERATIONAL' ? 'block' : 'none';
+      if (expTypeVal === 'INVESTMENT' && chk) chk.checked = false;
+      if (catSel) {
+        const groups = catSel.querySelectorAll('optgroup');
+        groups.forEach(g => {
+          const grpType = g.getAttribute('data-exp-group') || 'OPERATIONAL';
+          g.style.display = grpType === expTypeVal ? '' : 'none';
+        });
+        const firstOpt = catSel.querySelector(`optgroup[data-exp-group="${expTypeVal}"] option`);
+        if (firstOpt) catSel.value = firstOpt.value;
+      }
+    }
+
+    function onEditExpenseTypeChange() {
+      const expTypeVal = document.getElementById('editExpType')?.value || 'OPERATIONAL';
+      const wrap = document.getElementById('editExpPettyCashWrap');
+      const chk = document.getElementById('editExpIsPettyCash');
+      if (wrap) wrap.style.display = expTypeVal === 'OPERATIONAL' ? 'block' : 'none';
+      if (expTypeVal === 'INVESTMENT' && chk) chk.checked = false;
+    }
     // ==========================================
     function addDailyExpense() {
+      const expClassType = document.getElementById('expenseType')?.value || 'OPERATIONAL';
+      const isPettyCash = expClassType === 'OPERATIONAL' && !!document.getElementById('expenseIsPettyCash')?.checked;
       const cat = document.getElementById('expenseCat').value;
       const desc = document.getElementById('expenseDesc').value.trim();
       const amount = Number(document.getElementById('expenseAmount').value || 0);
@@ -6898,17 +7001,14 @@
         return showToast('Masukkan keterangan dan nominal pengeluaran yang valid.');
       }
 
-      let expType = 'DAILY';
+      let pnlGroup = 'DAILY';
       let isMonthly = false;
-      if (cat.includes('Gaji')) {
-        expType = 'SALARY';
-        isMonthly = true;
-      } else if (cat.includes('Sewa') || cat.includes('Listrik') || cat.includes('Internet') || cat.includes('Servis')) {
-        expType = 'FACILITY';
-        isMonthly = true;
-      } else if (cat.includes('Uang Makan')) {
-        expType = 'SALARY';
+      if (expClassType === 'INVESTMENT') {
+        pnlGroup = 'INVESTMENT';
         isMonthly = false;
+      } else {
+        pnlGroup = inferExpensePnlGroup(cat);
+        isMonthly = (pnlGroup === 'SALARY' || pnlGroup === 'FACILITY') && !cat.includes('Uang Makan');
       }
 
       dailyExpenses.unshift({
@@ -6917,7 +7017,10 @@
         time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
         shift: currentShift,
         cashier: (typeof activeStaff !== 'undefined' && activeStaff?.name) || (typeof currentUser !== 'undefined' && currentUser?.name) || 'Admin',
-        type: expType,
+        type: expClassType,
+        subType: isPettyCash ? 'PETTY_CASH' : null,
+        isPettyCash: isPettyCash,
+        pnlGroup: pnlGroup,
         category: cat,
         desc: desc,
         amount: amount,
@@ -6993,14 +7096,18 @@
         time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
         shift: currentShift,
         cashier: activeStaff?.name || currentUser?.name || 'Kasir',
-        type: 'DAILY',
+        type: 'OPERATIONAL',
+        subType: 'PETTY_CASH',
+        isPettyCash: true,
+        pnlGroup: 'DAILY',
         category: 'Pengeluaran Kasir',
         item: item,
         qty: qty,
         unitPrice: price,
         desc: `${qty}x ${item} (@ ${rp(price)})`,
         amount: totalAmount,
-        isMonthly: false
+        isMonthly: false,
+        status: 'ACTIVE'
       });
 
       saveExpensesState();
@@ -7078,6 +7185,12 @@
       }
       document.getElementById('editExpId').value = exp.id;
       document.getElementById('editExpDate').value = getExpenseYmd(exp) || toLocalYmd(new Date());
+      const expTypeVal = isInvestmentExpense(exp) ? 'INVESTMENT' : 'OPERATIONAL';
+      const editTypeEl = document.getElementById('editExpType');
+      if (editTypeEl) editTypeEl.value = expTypeVal;
+      const editPettyEl = document.getElementById('editExpIsPettyCash');
+      if (editPettyEl) editPettyEl.checked = isPettyCashExpense(exp);
+      onEditExpenseTypeChange();
       document.getElementById('editExpDesc').value = exp.desc || '';
       document.getElementById('editExpAmount').value = exp.amount || 0;
       document.getElementById('editExpStatus').value = exp.status === 'CANCELLED' ? 'CANCELLED' : 'ACTIVE';
@@ -7090,30 +7203,32 @@
       const idx = dailyExpenses.findIndex(e => e.id === id);
       if (idx === -1) return showToast('⚠️ Data pengeluaran tidak ditemukan.');
       const date = document.getElementById('editExpDate').value || toLocalYmd(new Date());
+      const expClassType = document.getElementById('editExpType')?.value || 'OPERATIONAL';
+      const isPettyCash = expClassType === 'OPERATIONAL' && !!document.getElementById('editExpIsPettyCash')?.checked;
       const cat = document.getElementById('editExpCat').value;
       const desc = document.getElementById('editExpDesc').value.trim();
       const amount = Number(document.getElementById('editExpAmount').value || 0);
       const status = document.getElementById('editExpStatus').value === 'CANCELLED' ? 'CANCELLED' : 'ACTIVE';
       if (!desc || amount <= 0) return showToast('⚠️ Keterangan dan nominal (>0) harus valid!');
 
-      let expType = 'DAILY';
+      let pnlGroup = 'DAILY';
       let isMonthly = false;
-      if (cat.includes('Gaji')) {
-        expType = 'SALARY';
-        isMonthly = true;
-      } else if (cat.includes('Sewa') || cat.includes('Listrik') || cat.includes('Internet') || cat.includes('Servis')) {
-        expType = 'FACILITY';
-        isMonthly = true;
-      } else if (cat.includes('Uang Makan')) {
-        expType = 'SALARY';
+      if (expClassType === 'INVESTMENT') {
+        pnlGroup = 'INVESTMENT';
         isMonthly = false;
+      } else {
+        pnlGroup = inferExpensePnlGroup(cat);
+        isMonthly = (pnlGroup === 'SALARY' || pnlGroup === 'FACILITY') && !cat.includes('Uang Makan');
       }
 
       dailyExpenses[idx] = {
         ...dailyExpenses[idx],
         date,
         category: cat,
-        type: expType,
+        type: expClassType,
+        subType: isPettyCash ? 'PETTY_CASH' : null,
+        isPettyCash: isPettyCash,
+        pnlGroup: pnlGroup,
         isMonthly,
         desc,
         amount,
@@ -8847,7 +8962,7 @@
       showToast(`✅ Berhasil export ${list.length} transaksi ke CSV!`);
     }
 
-    function renderOwnerCharts({ allOrders, totalRev, totalCogs, grossProfit, totalExpenses, netProfit, grossMarginPct, netMarginPct }) {
+    function renderOwnerCharts({ allOrders, totalRev, totalCogs, grossProfit, totalExpenses, totalPeriodInvestment = 0, netProfit, grossMarginPct, netMarginPct }) {
       // 1. Grafik Produk Terlaris
       const prodBox = document.getElementById('ownerTopProductsChart');
       if (prodBox) {
@@ -8902,7 +9017,7 @@
         const metrics = [
           { label: 'Omzet', sub: 'Total Penjualan', val: totalRev, color: '#BC012E' },
           { label: 'Gross Profit', sub: `Margin ${grossMarginPct}%`, val: grossProfit, color: '#15803D' },
-          { label: 'Pengeluaran', sub: 'Beban OPEX', val: totalExpenses, color: '#C2410C' },
+          { label: 'Pengeluaran', sub: 'Operasional', val: totalExpenses, color: '#C2410C' },
           { label: 'Net Profit', sub: `Margin ${netMarginPct}%`, val: netProfit, color: netProfit >= 0 ? '#0F2942' : '#B91C1C' }
         ];
         const maxVal = Math.max(1000, ...metrics.map(m => Math.abs(m.val)));
@@ -9019,7 +9134,7 @@
               <strong style="color:#0F2942;">${rp(grossProfit)}</strong>
             </div>
             <div style="display:flex;justify-content:space-between;padding:7px 8px;border-bottom:1px solid var(--border-hairline);">
-              <span style="color:var(--ink-muted);">Pengeluaran Operasional (Opex)</span>
+              <span style="color:var(--ink-muted);">Pengeluaran Operasional</span>
               <strong style="color:#C2410C;">(${rp(totalExpenses)})</strong>
             </div>
             <div style="display:flex;justify-content:space-between;padding:10px 12px;background:#0F2942;color:#FFF;border-radius:8px;margin-top:6px;">
@@ -9032,7 +9147,8 @@
       const cashFlowBox = document.getElementById('ownerCashFlowBox');
       if (cashFlowBox) {
         const openCash = Number(shiftOpeningFloat) || 0;
-        const endCash = openCash + totalRev - totalExpenses;
+        const invOut = Number(totalPeriodInvestment) || 0;
+        const endCash = openCash + totalRev - totalExpenses - invOut;
         cashFlowBox.innerHTML = `
           <div style="display:flex;flex-direction:column;font-size:12px;">
             <div style="display:flex;justify-content:space-between;padding:8px;background:#ECFDF5;border-radius:6px;margin-bottom:4px;">
@@ -9046,6 +9162,10 @@
             <div style="display:flex;justify-content:space-between;padding:7px 8px;border-bottom:1px solid var(--border-hairline);">
               <span style="color:var(--ink-muted);"><span style="color:#BC012E;font-weight:800;">&minus;</span> Pengeluaran Operasional</span>
               <strong style="color:#BC012E;">(${rp(totalExpenses)})</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:7px 8px;border-bottom:1px solid var(--border-hairline);">
+              <span style="color:var(--ink-muted);"><span style="color:#4338CA;font-weight:800;">&minus;</span> Pengeluaran Investasi/Asset</span>
+              <strong style="color:#4338CA;">(${rp(invOut)})</strong>
             </div>
             <div style="display:flex;justify-content:space-between;padding:10px 12px;background:#0F2942;color:#FFF;border-radius:8px;margin-top:10px;">
               <strong>Saldo Akhir Kas</strong>
@@ -9063,7 +9183,7 @@
           const d = new Date(endRef.getFullYear(), endRef.getMonth(), endRef.getDate() - i);
           const ymd = toLocalYmd(d);
           const dayOrders = orders.filter(o => toLocalYmd(o.createdAt || Date.now()) === ymd);
-          const dayExps = dailyExpenses.filter(e => e.status !== 'CANCELLED' && !e.isMonthly && getExpenseYmd(e) === ymd);
+          const dayExps = dailyExpenses.filter(e => e.status !== 'CANCELLED' && !isInvestmentExpense(e) && !e.isMonthly && getExpenseYmd(e) === ymd);
           const dRev = dayOrders.reduce((s, o) => s + (o.total || 0), 0);
           const dCogs = dayOrders.reduce((s, o) => s + (o.cogs || 0), 0);
           const dExp = dayExps.reduce((s, e) => s + (e.amount || 0), 0);
@@ -9157,6 +9277,15 @@
       renderExpenseListTable();
     }
 
+    function setExpenseClassFilter(cls) {
+      expClassFilter = cls || 'ALL';
+      document.getElementById('expClassAllBtn')?.classList.toggle('active', expClassFilter === 'ALL');
+      document.getElementById('expClassOpBtn')?.classList.toggle('active', expClassFilter === 'OPERATIONAL');
+      document.getElementById('expClassPettyBtn')?.classList.toggle('active', expClassFilter === 'PETTY_CASH');
+      document.getElementById('expClassInvBtn')?.classList.toggle('active', expClassFilter === 'INVESTMENT');
+      renderExpenseListTable();
+    }
+
     function renderExpenseListTable() {
       const expTbody = document.getElementById('dailyExpensesTableBody');
       if (!expTbody) return;
@@ -9172,6 +9301,9 @@
       const endVal = endEl?.value || '';
 
       const list = dailyExpenses.filter(e => {
+        if (expClassFilter === 'OPERATIONAL' && isInvestmentExpense(e)) return false;
+        if (expClassFilter === 'PETTY_CASH' && !isPettyCashExpense(e)) return false;
+        if (expClassFilter === 'INVESTMENT' && !isInvestmentExpense(e)) return false;
         if (!startVal && !endVal) return true;
         const dStr = getExpenseYmd(e);
         if (!dStr) return true;
@@ -9181,13 +9313,20 @@
       });
 
       if (list.length === 0) {
-        expTbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--ink-muted);padding:18px;font-size:11.5px;">Belum ada catatan pengeluaran pada rentang tanggal ini.</td></tr>`;
+        expTbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--ink-muted);padding:18px;font-size:11.5px;">Belum ada catatan pengeluaran pada filter/rentang tanggal ini.</td></tr>`;
       } else {
         const canManageExp = isSuperadminUser();
         expTbody.innerHTML = list.map(e => {
           const ymd = getExpenseYmd(e);
           const dateShort = ymd ? ymd.slice(5).split('-').reverse().join('/') : '';
           const isCancelled = e.status === 'CANCELLED';
+          const isInv = isInvestmentExpense(e);
+          const isPetty = isPettyCashExpense(e);
+          const classBadge = isInv
+            ? `<span style="background:#EEF2FF;color:#4338CA;font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:2px;">Investasi/Asset</span>`
+            : (isPetty
+              ? `<span style="background:#FEF3C7;color:#92400E;font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:2px;">Operasional • Petty Cash</span>`
+              : `<span style="background:#E0F2FE;color:#0369A1;font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:2px;">Operasional</span>`);
           const rowStyle = isCancelled ? 'opacity:0.55;background:#FEF2F2;' : '';
           const textDecor = isCancelled ? 'text-decoration:line-through;' : '';
           const actionsHtml = canManageExp
@@ -9200,9 +9339,12 @@
           return `
             <tr style="${rowStyle}">
               <td style="white-space:nowrap;">${dateShort ? `<span style="font-size:10px;color:var(--ink-muted);">${dateShort}</span> ` : ''}${e.time || ''}</td>
-              <td><span class="badge-sky">${e.category}</span></td>
+              <td>
+                <div><span class="badge-sky">${e.category}</span></div>
+                ${classBadge}
+              </td>
               <td style="${textDecor}">${e.desc} ${isCancelled ? '<span style="background:#FEE2E2;color:#991B1B;font-size:9px;font-weight:800;padding:1px 5px;border-radius:4px;margin-left:4px;text-decoration:none;display:inline-block;">DIBATALKAN</span>' : ''}</td>
-              <td style="text-align:right;font-weight:700;color:${isCancelled ? '#9CA3AF' : '#C2410C'};${textDecor}">${rp(e.amount)}</td>
+              <td style="text-align:right;font-weight:700;color:${isCancelled ? '#9CA3AF' : (isInv ? '#4338CA' : '#C2410C')};${textDecor}">${rp(e.amount)}</td>
               <td>${actionsHtml}</td>
             </tr>
           `;
@@ -9218,6 +9360,11 @@
       const expDateInputEl = document.getElementById('expenseDate');
       if (expDateInputEl && !expDateInputEl.value) {
         expDateInputEl.value = toLocalYmd(new Date());
+      }
+      if (typeof onExpenseTypeChange === 'function' && !document.getElementById('expenseType')?.dataset.init) {
+        onExpenseTypeChange();
+        const etEl = document.getElementById('expenseType');
+        if (etEl) etEl.dataset.init = '1';
       }
       const pnlStartEl = document.getElementById('pnlStartDate');
       const pnlEndEl = document.getElementById('pnlEndDate');
@@ -9247,10 +9394,11 @@
       const grossProfit = totalRev - totalCogs;
       const grossMarginPct = totalRev > 0 ? Math.round((grossProfit / totalRev) * 100) : 0;
 
-      // Filter daily expenses by period & date range
+      // Filter operational expenses (Pengeluaran Investasi/Asset TIDAK masuk Laba Rugi)
       const includeMonthlyExp = pnlPeriod === 'MONTHLY' || (pnlPeriod === 'CUSTOM' && pnlStartYmd && pnlEndYmd && pnlStartYmd !== pnlEndYmd);
       const filteredExp = dailyExpenses.filter(e => {
         if (e.status === 'CANCELLED') return false;
+        if (isInvestmentExpense(e)) return false;
         if (e.isMonthly) return includeMonthlyExp;
         if (!pnlStartYmd && !pnlEndYmd) return true;
         const dStr = getExpenseYmd(e);
@@ -9262,6 +9410,24 @@
       const totalExpenses = filteredExp.reduce((s, e) => s + (e.amount || 0), 0);
       const netProfit = grossProfit - totalExpenses;
       const netMarginPct = totalRev > 0 ? Math.round((netProfit / totalRev) * 100) : 0;
+
+      // Investment/Asset totals (periode & akumulasi) + Progres Balik Modal
+      const activeInvAll = dailyExpenses.filter(e => e.status !== 'CANCELLED' && isInvestmentExpense(e));
+      const totalInvestmentAll = activeInvAll.reduce((s, e) => s + (e.amount || 0), 0);
+      const totalPeriodInvestment = activeInvAll.filter(e => {
+        if (!pnlStartYmd && !pnlEndYmd) return true;
+        const dStr = getExpenseYmd(e);
+        if (!dStr) return true;
+        if (pnlStartYmd && dStr < pnlStartYmd) return false;
+        if (pnlEndYmd && dStr > pnlEndYmd) return false;
+        return true;
+      }).reduce((s, e) => s + (e.amount || 0), 0);
+
+      const allTimeRev = orders.reduce((s, o) => s + (o.total || 0), 0);
+      const allTimeCogs = orders.reduce((s, o) => s + (o.cogs || 0), 0);
+      const allTimeOpExp = dailyExpenses.filter(e => e.status !== 'CANCELLED' && !isInvestmentExpense(e)).reduce((s, e) => s + (e.amount || 0), 0);
+      const cumulativeNetProfitAll = allTimeRev - allTimeCogs - allTimeOpExp;
+      const roiPct = totalInvestmentAll > 0 ? Math.round((cumulativeNetProfitAll / totalInvestmentAll) * 100) : 0;
 
       // Update KPI Cards
       const revEl = document.getElementById('ownerRevenue');
@@ -9305,7 +9471,16 @@
         netMarginPctEl.style.color = netProfit >= 0 ? 'var(--accent-green)' : 'var(--accent-red)';
       }
 
-      renderOwnerCharts({ allOrders, totalRev, totalCogs, grossProfit, totalExpenses, netProfit, grossMarginPct, netMarginPct });
+      const invEl = document.getElementById('ownerTotalInvestment');
+      if (invEl) invEl.textContent = rp(totalInvestmentAll);
+      const invCntEl = document.getElementById('ownerInvestmentCount');
+      if (invCntEl) invCntEl.textContent = `${activeInvAll.length} Catatan Asset Aktif`;
+      const roiEl = document.getElementById('ownerRoiProgress');
+      if (roiEl) roiEl.textContent = `${roiPct}%`;
+      const roiDetEl = document.getElementById('ownerRoiDetail');
+      if (roiDetEl) roiDetEl.textContent = totalInvestmentAll > 0 ? `Laba ${rp(cumulativeNetProfitAll)} / ${rp(totalInvestmentAll)}` : 'Belum ada data Investasi/Asset';
+
+      renderOwnerCharts({ allOrders, totalRev, totalCogs, grossProfit, totalExpenses, totalPeriodInvestment, netProfit, grossMarginPct, netMarginPct });
       renderTransactionHistory();
 
       // Update PnL Table Elements
@@ -9347,10 +9522,10 @@
       const pnlGrossMarginPctEl = document.getElementById('pnlGrossMarginPct');
       if (pnlGrossMarginPctEl) pnlGrossMarginPctEl.textContent = `${grossMarginPct}%`;
 
-      // Render Expense Breakdown in PnL
-      const salaryExps = filteredExp.filter(e => e.type === 'SALARY');
-      const facilityExps = filteredExp.filter(e => e.type === 'FACILITY');
-      const dailyExps = filteredExp.filter(e => e.type === 'DAILY');
+      // Render Expense Breakdown in PnL (Pengeluaran Operasional only)
+      const salaryExps = filteredExp.filter(e => getExpensePnlGroup(e) === 'SALARY');
+      const facilityExps = filteredExp.filter(e => getExpensePnlGroup(e) === 'FACILITY');
+      const dailyExps = filteredExp.filter(e => getExpensePnlGroup(e) === 'DAILY');
 
       const pnlSalaryRows = document.getElementById('pnlSalaryRows');
       if (pnlSalaryRows) {
@@ -9415,7 +9590,7 @@
 
       // Cash Recon
       const cashSales = allOrders.filter(o => o.method === 'CASH').reduce((s, o) => s + o.total, 0);
-      const cashExps = dailyExpenses.filter(e => e.status !== 'CANCELLED' && !e.isMonthly).reduce((s, e) => s + e.amount, 0);
+      const cashExps = dailyExpenses.filter(e => e.status !== 'CANCELLED' && (isInvestmentExpense(e) || !e.isMonthly)).reduce((s, e) => s + (e.amount || 0), 0);
       const expectedCash = shiftOpeningFloat + cashSales - cashExps;
 
       const reconCashSalesEl = document.getElementById('reconCashSales');
