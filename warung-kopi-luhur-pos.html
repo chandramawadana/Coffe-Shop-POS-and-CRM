@@ -1388,6 +1388,38 @@
       gap: 14px;
       align-items: stretch;
     }
+    .owner-tabs-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px 2px 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border-hairline);
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .owner-tabs-bar::-webkit-scrollbar { display: none; }
+    .owner-tab-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      background: var(--surface-card);
+      color: var(--ink-muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .owner-tab-btn:hover { color: var(--ink-espresso); border-color: #CBD5E1; }
+    .owner-tab-btn.active {
+      background: #0F2942;
+      color: #FFF;
+      border-color: #0F2942;
+      box-shadow: 0 2px 6px rgba(15, 41, 66, 0.2);
+    }
+    .owner-tab-pane { display: none; }
+    .owner-tab-pane.active { display: block; }
     .owner-bar-card {
       background: var(--bg-oat);
       border: 1px solid var(--border-hairline);
@@ -2390,6 +2422,17 @@
               </div>
             </div>
 
+            <!-- TAB NAVIGASI OWNER HUB (TIDAK PERLU SCROLL PANJANG) -->
+            <div class="owner-tabs-bar" id="ownerTabsBar">
+              <button type="button" class="owner-tab-btn active" data-owner-tab="overview" onclick="switchOwnerTab('overview')">📊 Ringkasan &amp; Grafik</button>
+              <button type="button" class="owner-tab-btn" data-owner-tab="sales" onclick="switchOwnerTab('sales')">🧾 Rekap Penjualan</button>
+              <button type="button" class="owner-tab-btn" data-owner-tab="pnl" onclick="switchOwnerTab('pnl')">📑 Laporan Laba Rugi</button>
+              <button type="button" class="owner-tab-btn" data-owner-tab="history" onclick="switchOwnerTab('history')">📜 Riwayat Transaksi</button>
+              <button type="button" class="owner-tab-btn" data-owner-tab="expenses" onclick="switchOwnerTab('expenses')">💸 Pengeluaran &amp; Asset</button>
+              <button type="button" class="owner-tab-btn" data-owner-tab="recon" onclick="switchOwnerTab('recon')">🗄️ Rekonsiliasi Kas</button>
+            </div>
+
+            <div class="owner-tab-pane active" id="ownerTabPaneOverview">
             <!-- 5 TOP KPI CARDS -->
             <div class="grid-cards" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
               <div class="panel-card">
@@ -2492,6 +2535,9 @@
               </div>
             </div>
 
+            </div>
+
+            <div class="owner-tab-pane" id="ownerTabPaneSales">
             <!-- REKAP PENJUALAN PER KATEGORI & MENU (FILTER TANGGAL, SORT, TOTAL HPP KESELURUHAN) -->
             <div class="panel-card" style="margin-bottom:20px;">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--border-hairline);padding-bottom:12px;margin-bottom:14px;">
@@ -2596,6 +2642,9 @@
               </div>
             </div>
 
+            </div>
+
+            <div class="owner-tab-pane" id="ownerTabPanePnl">
             <!-- LAPORAN LABA RUGI KOMPREHENSIF -->
             <div class="pnl-container" style="margin-bottom:20px;">
               <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border-hairline);padding-bottom:10px;flex-wrap:wrap;gap:8px;">
@@ -2744,6 +2793,9 @@
               </table>
             </div>
 
+            </div>
+
+            <div class="owner-tab-pane" id="ownerTabPaneHistory">
             <!-- RIWAYAT & LAPORAN TRANSAKSI (ACCORDION PER TANGGAL + FILTER PERIODE & METODE) -->
             <div class="pnl-container" style="margin-bottom:20px;">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid var(--border-hairline);padding-bottom:12px;margin-bottom:12px;">
@@ -2779,6 +2831,9 @@
               <div id="txHistoryAccordion" style="display:flex;flex-direction:column;gap:10px;"></div>
             </div>
 
+            </div>
+
+            <div class="owner-tab-pane" id="ownerTabPaneExpenses">
             <!-- SECTION PENGELUARAN OPERASIONAL & INVESTASI/ASSET -->
             <div class="grid-cards">
               <div class="panel-card">
@@ -2947,6 +3002,9 @@
               </div>
             </div>
 
+            </div>
+
+            <div class="owner-tab-pane" id="ownerTabPaneRecon">
             <!-- REKONSILIASI KAS LACI KASIR (SHIFT MANAGEMENT) -->
             <div class="panel-card" style="margin-top:20px;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -2980,6 +3038,7 @@
                 <span class="badge-sky" id="reconVarianceBadge" style="background:#DCFCE7;color:#166534;font-size:12px;padding:6px 12px;">✅ Kas Pas (Rp 0)</span>
                 <button class="btn-dark" onclick="reconcileCash()">Selesaikan Sesi Laci Kasir</button>
               </div>
+            </div>
             </div>
 
           </div>
@@ -9229,6 +9288,23 @@
             </svg>
           </div>`;
       }
+    }
+
+    function switchOwnerTab(tabKey) {
+      const map = {
+        overview: 'ownerTabPaneOverview',
+        sales: 'ownerTabPaneSales',
+        pnl: 'ownerTabPanePnl',
+        history: 'ownerTabPaneHistory',
+        expenses: 'ownerTabPaneExpenses',
+        recon: 'ownerTabPaneRecon'
+      };
+      const targetId = map[tabKey] || 'ownerTabPaneOverview';
+      document.querySelectorAll('#view-owner .owner-tab-pane').forEach(p => p.classList.remove('active'));
+      document.getElementById(targetId)?.classList.add('active');
+      document.querySelectorAll('#ownerTabsBar .owner-tab-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-owner-tab') === tabKey);
+      });
     }
 
     function getExpenseYmd(e) {
