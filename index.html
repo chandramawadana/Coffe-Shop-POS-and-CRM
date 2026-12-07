@@ -1773,6 +1773,10 @@
           <svg viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg>
           <span class="nav-label">Open Tab <span class="nav-badge" id="openTabCountSide">0</span></span>
         </button>
+        <button type="button" class="nav-tab" onclick="openTxHistoryModal()" title="Riwayat Transaksi">
+          <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+          <span class="nav-label">Riwayat</span>
+        </button>
 
         <div class="sidebar-divider"></div>
         <div class="sidebar-section-title">BACKOFFICE</div>
@@ -4197,6 +4201,10 @@
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;font-weight:600;margin-bottom:14px;">
         <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+          <input type="radio" name="txPeriodRadio" value="ALL" onchange="toggleTxCustomRange()" />
+          <span>Semua waktu</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
           <input type="radio" name="txPeriodRadio" value="14D" checked onchange="toggleTxCustomRange()" />
           <span>14 hari terakhir</span>
         </label>
@@ -4258,6 +4266,7 @@
           <button type="button" class="cat-pill" onclick="openTxPeriodModal()" style="background:var(--bg-oat);border-color:var(--border-hairline);">
             📅 <span id="modalTxPeriodLabel">14 hari terakhir</span> ▾
           </button>
+          <button type="button" class="btn-dark" style="padding:5px 10px;font-size:11px;border-radius:999px;background:var(--bg-oat);color:var(--ink-espresso);border:1px solid var(--border-hairline);" onclick="manualSyncFromServer().then(() => renderTransactionHistory())" title="Segarkan data riwayat dari server">🔄</button>
           <button type="button" class="btn-dark" style="padding:5px 10px;font-size:11px;border-radius:999px;" onclick="exportTransactionHistoryCsv()">⬇️ CSV</button>
           <button class="btn-dark" style="padding:4px 10px;" onclick="closeModal('txHistoryModal')">✕</button>
         </div>
@@ -5462,6 +5471,7 @@
             String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
           );
           localStorage.setItem('wkl_orders_v1', JSON.stringify(orders));
+          renderTransactionHistory();
         }
         if (Array.isArray(d.openTabs)) {
           openTabs = d.openTabs;
@@ -8784,6 +8794,11 @@
     function openTxHistoryModal() {
       renderTransactionHistory();
       openModal('txHistoryModal');
+      if (WKL_CAN_SYNC) {
+        syncFromServer(true).then(ok => {
+          if (ok) renderTransactionHistory();
+        });
+      }
     }
 
     function syncTxSearch(val) {
@@ -8830,6 +8845,7 @@
         txCustomEndDate = document.getElementById('txCustomEnd')?.value || '';
       }
       const labels = {
+        'ALL': 'Semua waktu',
         '14D': '14 hari terakhir',
         'TODAY': 'Hari ini',
         '30D': '30 hari terakhir',
@@ -8846,14 +8862,16 @@
     }
 
     function getFilteredTransactions() {
-      const q = (document.getElementById('txHistorySearch')?.value || '').trim().toLowerCase();
+      const q = (document.getElementById('txHistorySearch')?.value || document.getElementById('modalTxHistorySearch')?.value || '').trim().toLowerCase();
       const now = new Date();
       const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
 
       return [...orders].filter(o => {
         if (txMethodFilter !== 'ALL' && (o.method || 'CASH') !== txMethodFilter) return false;
         const t = new Date(o.createdAt || Date.now()).getTime();
-        if (txPeriodFilter === 'TODAY') {
+        if (txPeriodFilter === 'ALL') {
+          // Tampilkan semua transaksi tanpa batas tanggal
+        } else if (txPeriodFilter === 'TODAY') {
           if (t < todayStart) return false;
         } else if (txPeriodFilter === '14D') {
           if (t < todayStart - 13 * 86400000) return false;
@@ -9305,6 +9323,9 @@
       document.querySelectorAll('#ownerTabsBar .owner-tab-btn').forEach(b => {
         b.classList.toggle('active', b.getAttribute('data-owner-tab') === tabKey);
       });
+      if (tabKey === 'history') {
+        renderTransactionHistory();
+      }
     }
 
     function getExpenseYmd(e) {
