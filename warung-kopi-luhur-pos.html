@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <style>
     :root {
       /* Tema Dark Navy + Crisp White & Crimson (Modern POS) */
@@ -2405,7 +2406,8 @@
               <h2 style="font-size:20px;font-weight:800;color:var(--ink-espresso);margin:0;">Owner Hub: Laporan Keuangan Laba Rugi &amp; Pengeluaran Harian</h2>
               <p style="font-size:12px;color:var(--ink-muted);">Profit &amp; Loss Real-Time, Biaya Operasional (Petty Cash), HPP &amp; Rekonsiliasi Kas Shift</p>
             </div>
-            <div style="display:flex;gap:8px;">
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button type="button" class="btn-dark" style="padding:6px 12px;font-size:11.5px;border-radius:999px;background:var(--bg-oat);color:var(--ink-espresso);border:1px solid var(--border-hairline);" onclick="openAuditLogModal()" title="Log Audit Aktivitas Sensitif">🛡️ Audit Log</button>
               <span class="badge-sky" style="padding:6px 14px;font-size:12px;">📊 Laporan Hari Ini (Live Shift)</span>
             </div>
           </div>
@@ -4291,6 +4293,20 @@
     </div>
   </div>
 
+  <!-- MODAL: AUDIT LOG KEAMANAN & AKTIVITAS SENSITIF (SUPERADMIN / OWNER) -->
+  <div class="modal-backdrop" id="auditLogModal" style="z-index:1010;">
+    <div class="modal-box" style="max-width:780px;padding:22px;max-height:90vh;overflow-y:auto;display:block;">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border-hairline);padding-bottom:10px;margin-bottom:12px;">
+        <div>
+          <div class="serif" style="font-size:18px;font-weight:700;">🛡️ Audit Log Keamanan &amp; Aktivitas</div>
+          <div style="font-size:11px;color:var(--ink-muted);">Catatan aktivitas login, perubahan harga/HPP, pengeluaran, dan transaksi sensitif</div>
+        </div>
+        <button class="btn-dark" style="padding:4px 10px;" onclick="closeModal('auditLogModal')">✕</button>
+      </div>
+      <div id="auditLogBody" style="display:flex;flex-direction:column;gap:8px;font-size:12px;">Memuat log...</div>
+    </div>
+  </div>
+
   <!-- MODAL: DAFTAR MEMBER STAMP BARU (BELI 10 GRATIS 1) -->
   <div class="modal-backdrop" id="registerMemberModal" style="z-index:1025;">
     <div class="modal-box" style="max-width:420px;padding:22px;">
@@ -5386,6 +5402,81 @@
     const WKL_CAN_SYNC = typeof location !== 'undefined' && location.protocol && location.protocol.startsWith('http');
     let wklSyncInProgress = false;
     let wklLastLocalWriteAt = 0;
+    let wklCollectionVersions = {};
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getAuthHeaders(extra = {}) {
+      const token = localStorage.getItem('wkl_auth_token') || '';
+      const h = { ...extra };
+      if (token) h['X-WKL-Token'] = token;
+      return h;
+    }
+
+    async function logAuditEvent(action, target = '', detail = '') {
+      if (!WKL_CAN_SYNC) return;
+      try {
+        await fetch('api.php?action=audit_log', {
+          method: 'POST',
+          credentials: 'include',
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ action, target, detail })
+        });
+      } catch (e) {}
+    }
+
+    async function openAuditLogModal() {
+      if (!currentUser || !hasAnyRole(currentUser, ['SUPERADMIN', 'OWNER'])) {
+        return showToast('⛔ Audit Log hanya dapat diakses oleh Owner atau Superadmin.');
+      }
+      openModal('auditLogModal');
+      const body = document.getElementById('auditLogBody');
+      if (body) body.innerHTML = '<div style="padding:20px;text-align:center;color:var(--ink-muted);">Memuat audit log dari server...</div>';
+      if (!WKL_CAN_SYNC) {
+        if (body) body.innerHTML = '<div style="padding:20px;text-align:center;color:var(--ink-muted);">Audit log server hanya tersedia saat terhubung ke server PHP.</div>';
+        return;
+      }
+      try {
+        const res = await fetch(`api.php?action=audit_log&_=${Date.now()}`, {
+          credentials: 'include',
+          headers: getAuthHeaders()
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+          if (body) body.innerHTML = `<div style="padding:16px;color:#B91C1C;">Gagal memuat audit log: ${escapeHtml(json.error || 'Unauthorized')}</div>`;
+          return;
+        }
+        const logs = json.logs || [];
+        if (logs.length === 0) {
+          if (body) body.innerHTML = '<div style="padding:20px;text-align:center;color:var(--ink-muted);">Belum ada catatan audit.</div>';
+          return;
+        }
+        if (body) {
+          body.innerHTML = logs.map(l => `
+            <div style="background:var(--bg-oat);border:1px solid var(--border-hairline);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;">
+              <div>
+                <div style="font-weight:800;color:var(--ink-espresso);">${escapeHtml(l.action)} <span style="font-weight:600;color:#BC012E;">• ${escapeHtml(l.target || '-')}</span></div>
+                <div style="font-size:11px;color:var(--ink-muted);margin-top:2px;">Oleh: <strong>${escapeHtml(l.actor_name || 'System')}</strong> (${escapeHtml(l.actor_role || '-')}) • ${escapeHtml(l.detail || '')}</div>
+              </div>
+              <div style="text-align:right;font-size:10px;color:var(--ink-muted);white-space:nowrap;">
+                <div>${escapeHtml(new Date(l.created_at).toLocaleString('id-ID'))}</div>
+                <div>IP: ${escapeHtml(l.ip || '-')}</div>
+              </div>
+            </div>
+          `).join('');
+        }
+      } catch (e) {
+        if (body) body.innerHTML = '<div style="padding:16px;color:#B91C1C;">Gagal terhubung ke server.</div>';
+      }
+    }
 
     async function syncToServer(key, data) {
       wklLastLocalWriteAt = Date.now();
@@ -5394,12 +5485,16 @@
         const bodyStr = JSON.stringify({ data });
         const res = await fetch(`api.php?action=save&key=${encodeURIComponent(key)}`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: bodyStr,
           keepalive: bodyStr.length < 50000
         });
         if (!res.ok) return false;
         const json = await res.json();
+        if (json && json.ok && json.version) {
+          wklCollectionVersions[key] = json.version;
+        }
         return !!(json && json.ok);
       } catch (e) {
         return false;
@@ -5418,6 +5513,7 @@
 
     async function manualSyncFromServer() {
       wklLastLocalWriteAt = 0;
+      wklCollectionVersions = {};
       const ok = await syncFromServer(true);
       showToast(ok ? '✅ Data berhasil disinkronkan dari Server Pusat!' : '⚠️ Gagal terhubung ke server, memakai cache lokal.');
     }
@@ -5425,14 +5521,25 @@
     async function syncFromServer(force = false) {
       if (!WKL_CAN_SYNC || wklSyncInProgress) return false;
       if (!force && Date.now() - wklLastLocalWriteAt < 4000) return false;
+      if (!localStorage.getItem('wkl_auth_token') && !currentUser) return false;
       const reqStartedAt = Date.now();
       wklSyncInProgress = true;
       try {
-        const res = await fetch(`api.php?action=load_all&_=${Date.now()}`, { cache: 'no-store' });
+        const url = (!force && Object.keys(wklCollectionVersions).length > 0)
+          ? `api.php?action=sync&versions=${encodeURIComponent(JSON.stringify(wklCollectionVersions))}&_=${Date.now()}`
+          : `api.php?action=load_all&_=${Date.now()}`;
+        const res = await fetch(url, {
+          cache: 'no-store',
+          credentials: 'include',
+          headers: getAuthHeaders()
+        });
         if (!res.ok) return false;
         const json = await res.json();
         if (!json || !json.ok || !json.data) return false;
         if (!force && wklLastLocalWriteAt > reqStartedAt) return false;
+        if (json.versions && typeof json.versions === 'object') {
+          wklCollectionVersions = { ...wklCollectionVersions, ...json.versions };
+        }
         const d = json.data;
 
         if (Array.isArray(d.deletedDefaultUsers)) {
@@ -5440,8 +5547,6 @@
         }
         if (Array.isArray(d.users) && d.users.length > 0) {
           localStorage.setItem('wkl_registered_users_v2', JSON.stringify(d.users));
-        } else {
-          syncToServer('users', getUsers());
         }
         if (Array.isArray(d.promos) && d.promos.length > 0) {
           localStorage.setItem('wkl_master_promos_v1', JSON.stringify(d.promos));
@@ -5731,8 +5836,26 @@
       setTimeout(() => { t.style.display = 'none'; }, 3500);
     }
 
-    // Crisp Offline SVG QR Code Generator (Deterministic Matrix)
+    // Standard ISO 18004 QR Code SVG Generator (with offline deterministic fallback)
     function makeQrSvg(seedText, size = 160) {
+      try {
+        if (typeof window !== 'undefined' && typeof window.qrcode === 'function') {
+          const qr = window.qrcode(0, 'M');
+          qr.addData(String(seedText || ''));
+          qr.make();
+          const cells = qr.getModuleCount();
+          const cellSize = size / cells;
+          let rects = `<rect width="${size}" height="${size}" fill="#FFFFFF" />`;
+          for (let r = 0; r < cells; r++) {
+            for (let c = 0; c < cells; c++) {
+              if (qr.isDark(r, c)) {
+                rects += `<rect x="${(c * cellSize).toFixed(2)}" y="${(r * cellSize).toFixed(2)}" width="${(cellSize + 0.25).toFixed(2)}" height="${(cellSize + 0.25).toFixed(2)}" fill="#0F172A" />`;
+              }
+            }
+          }
+          return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+        }
+      } catch (e) {}
       let hash = 0;
       for (let i = 0; i < seedText.length; i++) hash = ((hash << 5) - hash) + seedText.charCodeAt(i);
       const cells = 21;
@@ -8971,8 +9094,8 @@
                       <div style="display:flex;align-items:center;gap:12px;min-width:0;">
                         <span style="width:32px;height:32px;border-radius:10px;background:var(--bg-oat-dark);display:inline-flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">${mm.icon}</span>
                         <div style="min-width:0;">
-                          <div style="font-size:12.5px;font-weight:700;color:var(--ink-espresso);">${mm.label} <span style="font-weight:600;color:var(--ink-muted);">• #${o.number || '-'}</span></div>
-                          <div style="font-size:11px;color:var(--ink-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${o.table || '-'} • ${o.customer || 'Pelanggan'} • <span style="color:#15803D;font-weight:700;">Tercatat</span></div>
+                          <div style="font-size:12.5px;font-weight:700;color:var(--ink-espresso);">${escapeHtml(mm.label)} <span style="font-weight:600;color:var(--ink-muted);">• #${escapeHtml(o.number || '-')}</span></div>
+                          <div style="font-size:11px;color:var(--ink-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(o.table || '-')} • ${escapeHtml(o.customer || 'Pelanggan')} • <span style="color:#15803D;font-weight:700;">Tercatat</span></div>
                         </div>
                       </div>
                       <div style="text-align:right;flex-shrink:0;">
@@ -8996,14 +9119,14 @@
       const timeStr = new Date(o.createdAt || Date.now()).toLocaleString('id-ID');
       document.getElementById('txDetailBody').innerHTML = `
         <div style="background:var(--bg-oat);padding:10px 12px;border-radius:10px;border:1px solid var(--border-hairline);">
-          <div><strong>Pelanggan:</strong> ${o.customer || '-'}</div>
-          <div><strong>Waktu:</strong> ${timeStr}</div>
-          <div><strong>Metode Bayar:</strong> ${o.method || 'CASH'}</div>
+          <div><strong>Pelanggan:</strong> ${escapeHtml(o.customer || '-')}</div>
+          <div><strong>Waktu:</strong> ${escapeHtml(timeStr)}</div>
+          <div><strong>Metode Bayar:</strong> ${escapeHtml(o.method || 'CASH')}</div>
         </div>
         <div style="border-top:1px dashed var(--border-hairline);padding-top:8px;display:flex;flex-direction:column;gap:4px;">
           ${(o.items || []).map(it => `
             <div style="display:flex;justify-content:space-between;">
-              <span>${it.qty}x ${it.name}</span>
+              <span>${Number(it.qty) || 1}x ${escapeHtml(it.name)}</span>
               <strong>${rp((it.unitPrice || 0) * (it.qty || 1))}</strong>
             </div>`).join('')}
         </div>
@@ -9983,7 +10106,7 @@
       }
     }
 
-    function submitEmailLogin() {
+    async function submitEmailLogin() {
       const identifier = (document.getElementById('loginEmailInput').value || '').trim();
       const pass = (document.getElementById('loginPasswordInput').value || '').trim();
       const errEl = document.getElementById('loginErrorMsg');
@@ -9992,6 +10115,31 @@
         errEl.textContent = 'Harap masukkan Username / Email dan Password!';
         errEl.style.display = 'block';
         return;
+      }
+
+      if (WKL_CAN_SYNC) {
+        try {
+          const res = await fetch('api.php?action=login', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier, password: pass })
+          });
+          const json = await res.json();
+          if (res.ok && json && json.ok && json.user) {
+            if (json.token) localStorage.setItem('wkl_auth_token', json.token);
+            errEl.style.display = 'none';
+            applyUserSession(json.user);
+            syncFromServer(true);
+            return;
+          } else {
+            errEl.textContent = (json && json.error) || 'Username/Email atau Password salah!';
+            errEl.style.display = 'block';
+            return;
+          }
+        } catch (e) {
+          // Fallback to local cache only if network unreachable
+        }
       }
 
       const users = getUsers();
@@ -10027,13 +10175,31 @@
       `).join('');
     }
 
-    function pressLoginPin(d) {
+    async function pressLoginPin(d) {
       if (loginPortalPinBuffer.length >= 4) return;
       loginPortalPinBuffer += d;
       renderLoginPortalPinDots();
       if (loginPortalPinBuffer.length === 4) {
+        const enteredPin = loginPortalPinBuffer;
+        if (WKL_CAN_SYNC) {
+          try {
+            const res = await fetch('api.php?action=login', {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ pin: enteredPin })
+            });
+            const json = await res.json();
+            if (res.ok && json && json.ok && json.user) {
+              if (json.token) localStorage.setItem('wkl_auth_token', json.token);
+              applyUserSession(json.user);
+              syncFromServer(true);
+              return;
+            }
+          } catch (e) {}
+        }
         const users = getUsers();
-        const found = users.find(u => u.pin === loginPortalPinBuffer);
+        const found = users.find(u => u.pin === enteredPin);
         if (found) {
           applyUserSession(found);
         } else {
@@ -10107,6 +10273,11 @@
     function logoutUser() {
       currentUser = null;
       localStorage.removeItem('wkl_active_user');
+      localStorage.removeItem('wkl_auth_token');
+      wklCollectionVersions = {};
+      if (WKL_CAN_SYNC) {
+        fetch('api.php?action=logout', { credentials: 'include' }).catch(() => {});
+      }
       showToast('Sesi Anda telah keluar (logout). Silakan login kembali.');
       openLoginPortal();
     }
@@ -10417,10 +10588,13 @@
 
     function isTableOccupied(tableNumber) {
       if (!Array.isArray(openTabs) || openTabs.length === 0) return false;
-      const numStr = String(tableNumber).trim().toLowerCase();
+      const numStr = String(tableNumber ?? '').trim().toLowerCase();
+      if (!numStr) return false;
+      const escaped = numStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const pattern = new RegExp(`(?:^|\\b|meja\\s+)${escaped}(?:\\b|$)`, 'i');
       return openTabs.some(tab => {
-        const tabTable = String(tab.table || tab.customer || '').toLowerCase();
-        return tabTable.includes(numStr) || tabTable.includes('meja ' + numStr);
+        const tabTable = String(tab.table || tab.customer || '').trim();
+        return pattern.test(tabTable);
       });
     }
 
@@ -11137,11 +11311,38 @@
       showToast(`Pesanan QRIS #${ord.number} (${ord.table}) dibatalkan.`);
     }
 
-    function completeCustomerSelfOrderPayment() {
+    async function completeCustomerSelfOrderPayment() {
       if (selfOrderCart.length === 0) return;
       const name = document.getElementById('custSelfOrderName')?.value.trim() || `Tamu Meja ${selfOrderActiveTable}`;
       const phone = document.getElementById('custSelfOrderPhone')?.value.trim() || '';
       const totalAmt = selfOrderCart.reduce((s, it) => s + it.unitPrice * it.qty, 0);
+
+      if (WKL_CAN_SYNC) {
+        try {
+          const res = await fetch('api.php?action=self_order_submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              table: selfOrderActiveTable,
+              customerName: name,
+              customerPhone: phone,
+              items: selfOrderCart
+            })
+          });
+          const json = await res.json();
+          if (res.ok && json && json.ok && json.order) {
+            pendingQrisOrders.push(json.order);
+            try { localStorage.setItem('wkl_pending_qris_v1', JSON.stringify(pendingQrisOrders)); } catch (e) {}
+            updatePendingQrisBadge();
+            playCashierChime();
+            showToast(`🔔 QRIS MEJA ${selfOrderActiveTable} (${rp(json.order.total)}) masuk! Kasir klik "Verifikasi QRIS → Lunas" agar pesanan masuk ke Barista & Kitchen.`);
+            selfOrderCart = [];
+            closeModal('customerSelfOrderModal');
+            return;
+          }
+        } catch (e) {}
+      }
+
       const totalCogs = selfOrderCart.reduce((s, it) => s + (it.cogs || 0) * it.qty, 0);
 
       const revDrinks = selfOrderCart.filter(it => it.type === 'drink').reduce((s, it) => s + it.unitPrice * it.qty, 0);
@@ -12545,27 +12746,62 @@
     const brandAvatar = document.querySelector('.brand-avatar img');
     if (logoEl && brandAvatar) logoEl.src = brandAvatar.src;
 
-    // Check active session or prompt login
-    const savedUserStr = localStorage.getItem('wkl_active_user');
-    if (savedUserStr) {
-      try {
-        const savedUser = JSON.parse(savedUserStr);
-        const users = getUsers();
-        const valid = users.find(u => u.email.toLowerCase() === savedUser.email.toLowerCase() && u.password === savedUser.password);
-        if (valid) {
-          applyUserSession(valid);
-        } else {
-          openLoginPortal();
-        }
-      } catch(e) {
-        openLoginPortal();
+    // Check ?meja=XX Self-Order QR flow first (for customer mobile scan)
+    const urlParams = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
+    const qrMejaParam = (urlParams.get('meja') || '').trim();
+
+    if (qrMejaParam) {
+      selfOrderActiveTable = qrMejaParam;
+      closeModal('loginPortalModal');
+      if (WKL_CAN_SYNC) {
+        fetch(`api.php?action=public_catalog&_=${Date.now()}`)
+          .then(r => r.json())
+          .then(json => {
+            if (json && json.ok && json.data) {
+              if (Array.isArray(json.data.products) && json.data.products.length > 0) {
+                localStorage.setItem('wkl_products_data', JSON.stringify(json.data.products));
+                loadProductsState();
+              }
+              if (Array.isArray(json.data.categories)) {
+                customCategories = json.data.categories;
+                localStorage.setItem('wkl_custom_categories_v1', JSON.stringify(customCategories));
+              }
+              if (json.data.categoryLabels) {
+                categoryLabelOverrides = json.data.categoryLabels;
+                localStorage.setItem('wkl_category_labels_v1', JSON.stringify(categoryLabelOverrides));
+              }
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            openCustomerSelfOrderModal(qrMejaParam);
+          });
+      } else {
+        openCustomerSelfOrderModal(qrMejaParam);
       }
     } else {
-      // Default to opening login portal so user can select their role
-      openLoginPortal();
+      // Check active session or prompt login
+      const savedUserStr = localStorage.getItem('wkl_active_user');
+      const savedToken = localStorage.getItem('wkl_auth_token');
+      if (savedUserStr && (!WKL_CAN_SYNC || savedToken)) {
+        try {
+          const savedUser = JSON.parse(savedUserStr);
+          const users = getUsers();
+          const valid = users.find(u => u.email && savedUser.email && u.email.toLowerCase() === savedUser.email.toLowerCase()) || savedUser;
+          if (valid && valid.email) {
+            applyUserSession(valid);
+          } else {
+            openLoginPortal();
+          }
+        } catch(e) {
+          openLoginPortal();
+        }
+      } else {
+        openLoginPortal();
+      }
+      syncFromServer();
+      if (WKL_CAN_SYNC) setInterval(syncFromServer, 10000);
     }
-    syncFromServer();
-    if (WKL_CAN_SYNC) setInterval(syncFromServer, 10000);
   </script>
 </body>
 </html>

@@ -12,7 +12,8 @@
     "dev:pos": "npm --workspace=apps/web-pos run dev",
     "dev": "concurrently \"npm run dev:hub\" \"npm run dev:pos\"",
     "build": "npm run build --workspaces",
-    "typecheck": "npm run typecheck --workspaces"
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "node --test tests/pos.test.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",
