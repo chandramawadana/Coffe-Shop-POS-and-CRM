@@ -2811,7 +2811,7 @@
                 </div>
                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                   <button type="button" class="cat-pill" id="txPeriodBtn" onclick="openTxPeriodModal()" style="background:var(--bg-oat);border-color:var(--border-hairline);">
-                    📅 <span id="txPeriodLabel">14 hari terakhir</span> ▾
+                    📅 <span id="txPeriodLabel">Semua waktu</span> ▾
                   </button>
                   <button type="button" class="btn-dark" style="padding:6px 12px;font-size:11px;border-radius:999px;" onclick="exportTransactionHistoryCsv()">
                     ⬇️ Export CSV
@@ -4266,7 +4266,7 @@
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
           <button type="button" class="cat-pill" onclick="openTxPeriodModal()" style="background:var(--bg-oat);border-color:var(--border-hairline);">
-            📅 <span id="modalTxPeriodLabel">14 hari terakhir</span> ▾
+            📅 <span id="modalTxPeriodLabel">Semua waktu</span> ▾
           </button>
           <button type="button" class="btn-dark" style="padding:5px 10px;font-size:11px;border-radius:999px;background:var(--bg-oat);color:var(--ink-espresso);border:1px solid var(--border-hairline);" onclick="manualSyncFromServer().then(() => renderTransactionHistory())" title="Segarkan data riwayat dari server">🔄</button>
           <button type="button" class="btn-dark" style="padding:5px 10px;font-size:11px;border-radius:999px;" onclick="exportTransactionHistoryCsv()">⬇️ CSV</button>
@@ -5478,6 +5478,18 @@
       }
     }
 
+    function getUnsyncedOrderIds() {
+      try {
+        const raw = localStorage.getItem('wkl_unsynced_orders_v1');
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) { return []; }
+    }
+
+    function setUnsyncedOrderIds(ids) {
+      try { localStorage.setItem('wkl_unsynced_orders_v1', JSON.stringify(Array.from(new Set(ids)))); } catch (e) {}
+    }
+
     async function syncToServer(key, data) {
       wklLastLocalWriteAt = Date.now();
       if (!WKL_CAN_SYNC) return false;
@@ -5490,6 +5502,12 @@
           body: bodyStr,
           keepalive: bodyStr.length < 50000
         });
+        if (res.status === 401) {
+          showToast('⚠️ Sesi login berakhir — data disimpan lokal. Login ulang agar tersinkron ke server!');
+          const loginM = document.getElementById('loginPortalModal');
+          if (loginM && !loginM.classList.contains('open')) openLoginPortal();
+          return false;
+        }
         if (!res.ok) return false;
         const json = await res.json();
         if (json && json.ok && json.version) {
@@ -5501,9 +5519,16 @@
       }
     }
 
-    function saveOrdersState() {
+    async function saveOrdersState() {
       try { localStorage.setItem('wkl_orders_v1', JSON.stringify(orders)); } catch (e) {}
-      return syncToServer('orders', orders);
+      const pendingIds = new Set(getUnsyncedOrderIds());
+      orders.slice(-20).forEach(o => { if (o && o.id) pendingIds.add(String(o.id)); });
+      setUnsyncedOrderIds(Array.from(pendingIds));
+      const ok = await syncToServer('orders', orders);
+      if (ok) {
+        setUnsyncedOrderIds([]);
+      }
+      return ok;
     }
 
     function savePendingQrisState() {
@@ -5564,12 +5589,20 @@
         if (Array.isArray(d.orders)) {
           const serverMap = new Map();
           d.orders.forEach(o => { if (o && o.id) serverMap.set(String(o.id), o); });
-          // Preserve any very recent local orders (< 60s) not yet reflected on server
+          // Preserve unsynced local orders, recent (< 60s), or orders created today not yet on server
           const nowMs = Date.now();
+          const nowD = new Date();
+          const todayStartMs = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate()).getTime();
+          const unsyncedSet = new Set(getUnsyncedOrderIds());
+          let hasUnsyncedLocal = false;
+
           orders.forEach(o => {
             if (o && o.id && !serverMap.has(String(o.id))) {
               const t = new Date(o.createdAt || 0).getTime();
-              if (nowMs - t < 60000) serverMap.set(String(o.id), o);
+              if (unsyncedSet.has(String(o.id)) || (nowMs - t < 60000) || (t >= todayStartMs)) {
+                serverMap.set(String(o.id), o);
+                hasUnsyncedLocal = true;
+              }
             }
           });
           orders = Array.from(serverMap.values()).sort((a, b) =>
@@ -5577,6 +5610,9 @@
           );
           localStorage.setItem('wkl_orders_v1', JSON.stringify(orders));
           renderTransactionHistory();
+          if (hasUnsyncedLocal) {
+            syncToServer('orders', orders).then(ok => { if (ok) setUnsyncedOrderIds([]); });
+          }
         }
         if (Array.isArray(d.openTabs)) {
           openTabs = d.openTabs;
@@ -8908,7 +8944,7 @@
     // ==========================================
     // RIWAYAT & LAPORAN TRANSAKSI
     // ==========================================
-    let txPeriodFilter = '14D';
+    let txPeriodFilter = 'ALL';
     let txMethodFilter = 'ALL';
     let txCustomStartDate = '';
     let txCustomEndDate = '';
