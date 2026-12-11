@@ -1955,7 +1955,7 @@
               <!-- Collapsible Member / WA & Custom Table Drawer -->
               <div id="memberCrmDrawer" style="display:none;flex-direction:column;gap:8px;padding-top:4px;border-top:1px dashed var(--border-hairline);">
                 <div class="input-row">
-                  <input type="tel" class="field" id="custPhone" placeholder="No. HP / WhatsApp Pelanggan..." value="" oninput="onCustPhoneInput(this.value)" />
+                  <input type="tel" class="field" id="custPhone" placeholder="No. HP / WhatsApp Pelanggan..." value="" oninput="onCustPhoneInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();lookupCustomer();}" />
                   <button class="btn-dark" onclick="lookupCustomer()">Cek</button>
                 </div>
 
@@ -6949,16 +6949,55 @@
     }
 
     function onCustPhoneInput(val) {
-      if (!String(val || '').trim()) {
+      const trimmed = String(val || '').trim();
+      if (!trimmed) {
+        currentCustomer = null;
+        renderLoyaltyCard();
+        return;
+      }
+      const phone = normalizeIndoPhone(trimmed);
+      if (phone && customers[phone]) {
+        currentCustomer = customers[phone];
+        renderLoyaltyCard();
+      } else if (currentCustomer && currentCustomer.phone !== phone) {
         currentCustomer = null;
         renderLoyaltyCard();
       }
+    }
+
+    function addStampsToCustomer(rawPhone, items) {
+      const phone = normalizeIndoPhone(rawPhone);
+      if (!phone || !customers[phone]) return null;
+      const drinkStamps = (items || [])
+        .filter(it => it.type === 'drink' && (Number(it.unitPrice) || 0) > 0)
+        .reduce((s, it) => s + (Number(it.qty) || 1), 0);
+      const totalItems = (items || []).reduce((s, it) => s + (Number(it.qty) || 1), 0);
+      const addStamps = drinkStamps > 0 ? drinkStamps : (totalItems > 0 ? 1 : 0);
+      if (addStamps <= 0) return null;
+      customers[phone].stamps = (Number(customers[phone].stamps) || 0) + addStamps;
+      customers[phone].visits = (Number(customers[phone].visits) || 0) + 1;
+      customers[phone].lastVisitAt = new Date().toISOString();
+      saveCustomersState();
+      return { customer: customers[phone], added: addStamps };
     }
 
     function renderLoyaltyCard() {
       const container = document.getElementById('stampSlotsContainer');
       const custGrid = document.getElementById('custStampGrid');
       const stamps = currentCustomer ? (currentCustomer.stamps || 0) : 0;
+
+      const toggleBtn = document.getElementById('cartMemberToggleBtn');
+      if (toggleBtn) {
+        if (currentCustomer) {
+          toggleBtn.innerHTML = `<span style="color:#15803D;font-size:13px;">⭐</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#15803D;">${escapeHtml(currentCustomer.name)} (${stamps}/10)</span>`;
+          toggleBtn.style.borderColor = '#86EFAC';
+          toggleBtn.style.background = '#F0FDF4';
+        } else {
+          toggleBtn.innerHTML = `<span style="color:#DC2626;font-size:13px;">👤+</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">+ Member / WA</span>`;
+          toggleBtn.style.borderColor = '';
+          toggleBtn.style.background = '';
+        }
+      }
 
       document.getElementById('loyaltyCustName').textContent = currentCustomer ? currentCustomer.name : 'Belum Ada Member';
       document.getElementById('loyaltyCustVisits').textContent = currentCustomer ? `${currentCustomer.visits || 0}x` : '0x';
@@ -8301,6 +8340,14 @@
       const num = String(orderSeq++).padStart(3, '0');
       const table = document.getElementById('tableNameInput')?.value.trim() || 'Meja Walk-In';
 
+      // Auto-resolve member from #custPhone if cashier typed phone without clicking "Cek"
+      if (!currentCustomer) {
+        const typedPhone = normalizeIndoPhone(document.getElementById('custPhone')?.value || '');
+        if (typedPhone && customers[typedPhone]) {
+          currentCustomer = customers[typedPhone];
+        }
+      }
+
       const order = {
         id: 'ord-' + Date.now(),
         number: num,
@@ -8337,14 +8384,14 @@
       } else {
         orders.push(order);
         saveOrdersState();
+        let stampInfo = '';
         if (currentCustomer && customers[currentCustomer.phone]) {
-          const drinkStamps = order.items.filter(it => it.type === 'drink').reduce((s, it) => s + (it.qty || 1), 0);
-          const addStamps = drinkStamps > 0 ? drinkStamps : 1;
-          customers[currentCustomer.phone].stamps = (customers[currentCustomer.phone].stamps || 0) + addStamps;
-          customers[currentCustomer.phone].visits = (customers[currentCustomer.phone].visits || 0) + 1;
-          saveCustomersState();
+          const res = addStampsToCustomer(currentCustomer.phone, order.items);
+          if (res) {
+            stampInfo = ` • ⭐ Stamp ${res.customer.name}: +${res.added} (${res.customer.stamps}/10)`;
+          }
         }
-        showToast(`✅ Pembayaran #${num} lunas (${rp(bill.finalTotal)})! Struk otomatis tercetak.`);
+        showToast(`✅ Pembayaran #${num} lunas (${rp(bill.finalTotal)})!${stampInfo}`);
       }
 
       cart = [];
@@ -8437,11 +8484,25 @@
       openModal('openTabsModal');
     }
 
+    function restoreCustomerFromTab(tab) {
+      const phone = normalizeIndoPhone(tab?.customerPhone || '');
+      const cp = document.getElementById('custPhone');
+      if (phone && customers[phone]) {
+        currentCustomer = customers[phone];
+        if (cp) cp.value = phone;
+      } else {
+        currentCustomer = null;
+        if (cp) cp.value = tab?.customerPhone || '';
+      }
+      renderLoyaltyCard();
+    }
+
     function resumeOpenTab(idx) {
       const tab = openTabs[idx];
       if (!tab) return;
       cart = tab.items.map(it => ({ ...it }));
       document.getElementById('tableNameInput').value = tab.table;
+      restoreCustomerFromTab(tab);
       openTabs.splice(idx, 1);
       saveOpenTabsState();
       updateOpenTabBadge();
@@ -8455,6 +8516,7 @@
       if (!tab) return;
       cart = tab.items.map(it => ({ ...it }));
       document.getElementById('tableNameInput').value = tab.table;
+      restoreCustomerFromTab(tab);
       openTabs.splice(idx, 1);
       saveOpenTabsState();
       updateOpenTabBadge();
@@ -11326,6 +11388,14 @@
       saveOrdersState();
       savePendingQrisState();
 
+      let stampInfo = '';
+      if (ord.customerPhone) {
+        const res = addStampsToCustomer(ord.customerPhone, ord.items);
+        if (res) {
+          stampInfo = ` • ⭐ Stamp ${res.customer.name}: +${res.added} (${res.customer.stamps}/10)`;
+        }
+      }
+
       updatePendingQrisBadge();
       renderPendingQrisList();
       renderOwnerHub();
@@ -11334,7 +11404,7 @@
       if (document.getElementById('view-kds-barista')?.classList.contains('active')) renderKds('BARISTA');
       if (document.getElementById('view-kds-kitchen')?.classList.contains('active')) renderKds('KITCHEN');
 
-      showToast(`✅ Pembayaran QRIS #${ord.number} (${ord.table}) LUNAS! Pesanan diteruskan ke Barista & Kitchen.`);
+      showToast(`✅ Pembayaran QRIS #${ord.number} (${ord.table}) LUNAS!${stampInfo}`);
       if (pendingQrisOrders.length === 0) closeModal('pendingQrisModal');
     }
 
