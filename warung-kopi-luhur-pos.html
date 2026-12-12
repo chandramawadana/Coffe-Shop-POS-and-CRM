@@ -2857,6 +2857,7 @@
                     <select class="field" id="expenseType" onchange="onExpenseTypeChange()" style="width:100%;margin-top:4px;">
                       <option value="OPERATIONAL">Pengeluaran Operasional</option>
                       <option value="INVESTMENT">Pengeluaran Investasi/Asset</option>
+                      <option value="SERVICE_FEE">Pembayaran Biaya Layanan</option>
                     </select>
                   </div>
                   <div id="expensePettyCashWrap" style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:7px 10px;">
@@ -2895,6 +2896,9 @@
                         <option value="Peralatan Dapur &amp; Bar">Peralatan Dapur &amp; Bar</option>
                         <option value="Investasi/Asset Lainnya">Investasi/Asset Lainnya</option>
                       </optgroup>
+                      <optgroup label="💳 Pembayaran Biaya Layanan" data-exp-group="SERVICE_FEE">
+                        <option value="Pembayaran Biaya Layanan">Pembayaran Biaya Layanan (Platform / POS)</option>
+                      </optgroup>
                     </select>
                   </div>
                   <div>
@@ -2920,6 +2924,7 @@
                   <button type="button" class="cat-pill" id="expClassOpBtn" onclick="setExpenseClassFilter('OPERATIONAL')" style="padding:4px 10px;font-size:11px;">Operasional</button>
                   <button type="button" class="cat-pill" id="expClassPettyBtn" onclick="setExpenseClassFilter('PETTY_CASH')" style="padding:4px 10px;font-size:11px;">Petty Cash</button>
                   <button type="button" class="cat-pill" id="expClassInvBtn" onclick="setExpenseClassFilter('INVESTMENT')" style="padding:4px 10px;font-size:11px;">Investasi/Asset</button>
+                  <button type="button" class="cat-pill" id="expClassSvcBtn" onclick="setExpenseClassFilter('SERVICE_FEE')" style="padding:4px 10px;font-size:11px;">Biaya Layanan</button>
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:10px;padding:8px 10px;background:var(--bg-oat);border:1px solid var(--border-hairline);border-radius:10px;">
                   <div style="display:flex;gap:4px;flex-wrap:wrap;">
@@ -2971,6 +2976,7 @@
                     <select class="field" id="editExpType" onchange="onEditExpenseTypeChange()" style="width:100%;margin-top:4px;box-sizing:border-box;">
                       <option value="OPERATIONAL">Pengeluaran Operasional</option>
                       <option value="INVESTMENT">Pengeluaran Investasi/Asset</option>
+                      <option value="SERVICE_FEE">Pembayaran Biaya Layanan</option>
                     </select>
                   </div>
                   <div id="editExpPettyCashWrap" style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:7px 10px;">
@@ -7218,13 +7224,18 @@
       return !!(e && e.type === 'INVESTMENT');
     }
 
+    function isServiceFeeExpense(e) {
+      return !!(e && (e.type === 'SERVICE_FEE' || e.category === 'Pembayaran Biaya Layanan'));
+    }
+
     function isPettyCashExpense(e) {
-      if (!e || isInvestmentExpense(e)) return false;
+      if (!e || isInvestmentExpense(e) || isServiceFeeExpense(e)) return false;
       return e.isPettyCash === true || e.subType === 'PETTY_CASH' || e.category === 'Pengeluaran Kasir';
     }
 
     function getExpensePnlGroup(e) {
       if (!e || isInvestmentExpense(e)) return 'INVESTMENT';
+      if (isServiceFeeExpense(e)) return 'SERVICE_FEE';
       if (e.pnlGroup === 'SALARY' || e.pnlGroup === 'FACILITY' || e.pnlGroup === 'DAILY') return e.pnlGroup;
       if (e.type === 'SALARY' || e.type === 'FACILITY' || e.type === 'DAILY') return e.type;
       return inferExpensePnlGroup(e.category);
@@ -7236,7 +7247,7 @@
       const chk = document.getElementById('expenseIsPettyCash');
       const catSel = document.getElementById('expenseCat');
       if (wrap) wrap.style.display = expTypeVal === 'OPERATIONAL' ? 'block' : 'none';
-      if (expTypeVal === 'INVESTMENT' && chk) chk.checked = false;
+      if (expTypeVal !== 'OPERATIONAL' && chk) chk.checked = false;
       if (catSel) {
         const groups = catSel.querySelectorAll('optgroup');
         groups.forEach(g => {
@@ -7253,7 +7264,7 @@
       const wrap = document.getElementById('editExpPettyCashWrap');
       const chk = document.getElementById('editExpIsPettyCash');
       if (wrap) wrap.style.display = expTypeVal === 'OPERATIONAL' ? 'block' : 'none';
-      if (expTypeVal === 'INVESTMENT' && chk) chk.checked = false;
+      if (expTypeVal !== 'OPERATIONAL' && chk) chk.checked = false;
     }
     // ==========================================
     function addDailyExpense() {
@@ -7272,6 +7283,9 @@
       let isMonthly = false;
       if (expClassType === 'INVESTMENT') {
         pnlGroup = 'INVESTMENT';
+        isMonthly = false;
+      } else if (expClassType === 'SERVICE_FEE' || cat === 'Pembayaran Biaya Layanan') {
+        pnlGroup = 'SERVICE_FEE';
         isMonthly = false;
       } else {
         pnlGroup = inferExpensePnlGroup(cat);
@@ -7452,7 +7466,7 @@
       }
       document.getElementById('editExpId').value = exp.id;
       document.getElementById('editExpDate').value = getExpenseYmd(exp) || toLocalYmd(new Date());
-      const expTypeVal = isInvestmentExpense(exp) ? 'INVESTMENT' : 'OPERATIONAL';
+      const expTypeVal = isInvestmentExpense(exp) ? 'INVESTMENT' : (isServiceFeeExpense(exp) ? 'SERVICE_FEE' : 'OPERATIONAL');
       const editTypeEl = document.getElementById('editExpType');
       if (editTypeEl) editTypeEl.value = expTypeVal;
       const editPettyEl = document.getElementById('editExpIsPettyCash');
@@ -7482,6 +7496,9 @@
       let isMonthly = false;
       if (expClassType === 'INVESTMENT') {
         pnlGroup = 'INVESTMENT';
+        isMonthly = false;
+      } else if (expClassType === 'SERVICE_FEE' || cat === 'Pembayaran Biaya Layanan') {
+        pnlGroup = 'SERVICE_FEE';
         isMonthly = false;
       } else {
         pnlGroup = inferExpensePnlGroup(cat);
@@ -9601,6 +9618,7 @@
       document.getElementById('expClassOpBtn')?.classList.toggle('active', expClassFilter === 'OPERATIONAL');
       document.getElementById('expClassPettyBtn')?.classList.toggle('active', expClassFilter === 'PETTY_CASH');
       document.getElementById('expClassInvBtn')?.classList.toggle('active', expClassFilter === 'INVESTMENT');
+      document.getElementById('expClassSvcBtn')?.classList.toggle('active', expClassFilter === 'SERVICE_FEE');
       renderExpenseListTable();
     }
 
@@ -9619,9 +9637,10 @@
       const endVal = endEl?.value || '';
 
       const list = dailyExpenses.filter(e => {
-        if (expClassFilter === 'OPERATIONAL' && isInvestmentExpense(e)) return false;
+        if (expClassFilter === 'OPERATIONAL' && (isInvestmentExpense(e) || isServiceFeeExpense(e))) return false;
         if (expClassFilter === 'PETTY_CASH' && !isPettyCashExpense(e)) return false;
         if (expClassFilter === 'INVESTMENT' && !isInvestmentExpense(e)) return false;
+        if (expClassFilter === 'SERVICE_FEE' && !isServiceFeeExpense(e)) return false;
         if (!startVal && !endVal) return true;
         const dStr = getExpenseYmd(e);
         if (!dStr) return true;
@@ -9639,12 +9658,15 @@
           const dateShort = ymd ? ymd.slice(5).split('-').reverse().join('/') : '';
           const isCancelled = e.status === 'CANCELLED';
           const isInv = isInvestmentExpense(e);
+          const isSvc = isServiceFeeExpense(e);
           const isPetty = isPettyCashExpense(e);
           const classBadge = isInv
             ? `<span style="background:#EEF2FF;color:#4338CA;font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:2px;">Investasi/Asset</span>`
-            : (isPetty
-              ? `<span style="background:#FEF3C7;color:#92400E;font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:2px;">Operasional • Petty Cash</span>`
-              : `<span style="background:#E0F2FE;color:#0369A1;font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:2px;">Operasional</span>`);
+            : (isSvc
+              ? `<span style="background:#DBEAFE;color:#1D4ED8;font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:2px;">Pembayaran Biaya Layanan</span>`
+              : (isPetty
+                ? `<span style="background:#FEF3C7;color:#92400E;font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:2px;">Operasional • Petty Cash</span>`
+                : `<span style="background:#E0F2FE;color:#0369A1;font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:2px;">Operasional</span>`));
           const rowStyle = isCancelled ? 'opacity:0.55;background:#FEF2F2;' : '';
           const textDecor = isCancelled ? 'text-decoration:line-through;' : '';
           const actionsHtml = canManageExp
@@ -9712,11 +9734,11 @@
       const grossProfit = totalRev - totalCogs;
       const grossMarginPct = totalRev > 0 ? Math.round((grossProfit / totalRev) * 100) : 0;
 
-      // Filter operational expenses (Pengeluaran Investasi/Asset TIDAK masuk Laba Rugi)
+      // Filter operational expenses (Pengeluaran Investasi/Asset & Pembayaran Biaya Layanan TIDAK masuk Laba Rugi OPEX)
       const includeMonthlyExp = pnlPeriod === 'MONTHLY' || (pnlPeriod === 'CUSTOM' && pnlStartYmd && pnlEndYmd && pnlStartYmd !== pnlEndYmd);
       const filteredExp = dailyExpenses.filter(e => {
         if (e.status === 'CANCELLED') return false;
-        if (isInvestmentExpense(e)) return false;
+        if (isInvestmentExpense(e) || isServiceFeeExpense(e)) return false;
         if (e.isMonthly) return includeMonthlyExp;
         if (!pnlStartYmd && !pnlEndYmd) return true;
         const dStr = getExpenseYmd(e);
@@ -9725,6 +9747,16 @@
         if (pnlEndYmd && dStr > pnlEndYmd) return false;
         return true;
       });
+      const paidServiceFee = dailyExpenses.filter(e => {
+        if (e.status === 'CANCELLED' || !isServiceFeeExpense(e)) return false;
+        if (!pnlStartYmd && !pnlEndYmd) return true;
+        const dStr = getExpenseYmd(e);
+        if (!dStr) return true;
+        if (pnlStartYmd && dStr < pnlStartYmd) return false;
+        if (pnlEndYmd && dStr > pnlEndYmd) return false;
+        return true;
+      }).reduce((s, e) => s + (e.amount || 0), 0);
+      const netServiceFee = totalServiceFee - paidServiceFee;
       const totalExpenses = filteredExp.reduce((s, e) => s + (e.amount || 0), 0);
       const netProfit = grossProfit - totalExpenses;
       const netMarginPct = totalRev > 0 ? Math.round((netProfit / totalRev) * 100) : 0;
@@ -9743,7 +9775,7 @@
 
       const allTimeRev = orders.reduce((s, o) => s + (o.total || 0), 0);
       const allTimeCogs = orders.reduce((s, o) => s + (o.cogs || 0), 0);
-      const allTimeOpExp = dailyExpenses.filter(e => e.status !== 'CANCELLED' && !isInvestmentExpense(e)).reduce((s, e) => s + (e.amount || 0), 0);
+      const allTimeOpExp = dailyExpenses.filter(e => e.status !== 'CANCELLED' && !isInvestmentExpense(e) && !isServiceFeeExpense(e)).reduce((s, e) => s + (e.amount || 0), 0);
       const cumulativeNetProfitAll = allTimeRev - allTimeCogs - allTimeOpExp;
       const roiPct = totalInvestmentAll > 0 ? Math.round((cumulativeNetProfitAll / totalInvestmentAll) * 100) : 0;
 
@@ -9751,13 +9783,17 @@
       const revEl = document.getElementById('ownerRevenue');
       if (revEl) revEl.textContent = rp(totalRev);
       const orderCountEl = document.getElementById('ownerOrderCount');
-      if (orderCountEl) orderCountEl.textContent = `${allOrders.length} Transaksi • Biaya Layanan: ${rp(totalServiceFee)}`;
+      if (orderCountEl) orderCountEl.textContent = `${allOrders.length} Transaksi • Biaya Layanan: ${rp(netServiceFee)}`;
 
       const svcFeeEl = document.getElementById('ownerServiceFee');
-      if (svcFeeEl) svcFeeEl.textContent = rp(totalServiceFee);
+      if (svcFeeEl) svcFeeEl.textContent = rp(netServiceFee);
       const svcFeeCountEl = document.getElementById('ownerServiceFeeCount');
       const svcTxCount = allOrders.filter(o => (o.serviceFee || 0) > 0).length;
-      if (svcFeeCountEl) svcFeeCountEl.textContent = `${svcTxCount} Transaksi × Rp 1.000`;
+      if (svcFeeCountEl) {
+        svcFeeCountEl.textContent = paidServiceFee > 0
+          ? `${svcTxCount} Trx (${rp(totalServiceFee)}) − Dibayar ${rp(paidServiceFee)}`
+          : `${svcTxCount} Transaksi × Rp 1.000`;
+      }
 
       const totalDiscountAll = allOrders.reduce((s, o) => s + (o.discount || 0), 0);
       const discTxCountAll = allOrders.filter(o => (o.discount || 0) > 0).length;
